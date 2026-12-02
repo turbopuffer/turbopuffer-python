@@ -60,6 +60,7 @@ from .lib.namespace import (
     AsyncNamespaceWithStreamingResponse,
 )
 from .lib.telemetry import TurbopufferObserver, telemetry_buffer
+from .lib.query_response import RowsFormat
 from .types.namespace_summary import NamespaceSummary
 
 __all__ = [
@@ -100,6 +101,8 @@ class Turbopuffer(SyncAPIClient):
         http_client: httpx2.Client | None = None,
         # Enable or disable request compression. When enabled, requests larger than 1024 bytes are automatically compressed with gzip.
         compression: bool = False,
+        # Return query rows as `Row` models (default) or plain `dict`s to avoid per-row model construction overhead.
+        rows_format: RowsFormat = "model",
         # Enable or disable sending client-side request timings to turbopuffer on subsequent requests.
         telemetry: bool | None = None,
         # Enable or disable schema validation for data returned by the API.
@@ -170,6 +173,7 @@ class Turbopuffer(SyncAPIClient):
             custom_query=default_query,
             _strict_response_validation=_strict_response_validation,
             compression=compression,
+            rows_format=rows_format,
         )
 
         self._telemetry = telemetry_buffer(telemetry, self.api_key, self.base_url)
@@ -216,6 +220,7 @@ class Turbopuffer(SyncAPIClient):
         default_query: Mapping[str, object] | None = None,
         set_default_query: Mapping[str, object] | None = None,
         compression: bool | None = None,
+        rows_format: RowsFormat | None = None,
         telemetry: bool | None = None,
         _extra_kwargs: Mapping[str, Any] = {},
     ) -> Self:
@@ -252,6 +257,7 @@ class Turbopuffer(SyncAPIClient):
             default_headers=headers,
             default_query=params,
             compression=compression if compression is not None else self.compression,
+            rows_format=rows_format if rows_format is not None else self.rows_format,
             telemetry=telemetry if telemetry is not None else self._telemetry is not None,
             **_extra_kwargs,
         )
@@ -416,6 +422,8 @@ class AsyncTurbopuffer(AsyncAPIClient):
         http_client: httpx2.AsyncClient | None = None,
         # Enable or disable request compression. When enabled, requests larger than 1024 bytes are automatically compressed with gzip.
         compression: bool = False,
+        # Return query rows as `Row` models (default) or plain `dict`s to avoid per-row model construction overhead.
+        rows_format: RowsFormat = "model",
         # Enable or disable sending client-side request timings to turbopuffer on subsequent requests.
         telemetry: bool | None = None,
         # Enable or disable schema validation for data returned by the API.
@@ -486,6 +494,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
             custom_query=default_query,
             _strict_response_validation=_strict_response_validation,
             compression=compression,
+            rows_format=rows_format,
         )
 
         self._telemetry = telemetry_buffer(telemetry, self.api_key, self.base_url)
@@ -532,6 +541,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
         default_query: Mapping[str, object] | None = None,
         set_default_query: Mapping[str, object] | None = None,
         compression: bool | None = None,
+        rows_format: RowsFormat | None = None,
         telemetry: bool | None = None,
         _extra_kwargs: Mapping[str, Any] = {},
     ) -> Self:
@@ -568,6 +578,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
             default_headers=headers,
             default_query=params,
             compression=compression if compression is not None else self.compression,
+            rows_format=rows_format if rows_format is not None else self.rows_format,
             telemetry=telemetry if telemetry is not None else self._telemetry is not None,
             **_extra_kwargs,
         )
