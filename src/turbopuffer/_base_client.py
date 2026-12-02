@@ -91,6 +91,7 @@ from ._exceptions import (
     APIResponseValidationError,
 )
 from .lib.nested_body import nest_overload_body
+from .lib.query_response import RowsFormat, try_fast_construct_response
 from .lib.transport_httpx import HttpxTransport
 from .lib.transport_aiohttp import AiohttpTransport, connection_trace_config
 
@@ -375,6 +376,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
     max_retries: int
     timeout: Union[float, Timeout, None]
     compression: bool
+    rows_format: RowsFormat
     _strict_response_validation: bool
     _idempotency_header: str | None
     _default_stream_cls: type[_DefaultStreamT] | None = None
@@ -391,12 +393,14 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         custom_headers: Mapping[str, str] | None = None,
         custom_query: Mapping[str, object] | None = None,
         compression: bool = False,
+        rows_format: RowsFormat = "model",
     ) -> None:
         self._version = version
         self._base_url = self._enforce_trailing_slash(URL(base_url))
         self.max_retries = max_retries
         self.timeout = timeout
         self.compression = compression
+        self.rows_format = rows_format
         self._custom_headers = custom_headers or {}
         self._custom_query = custom_query or {}
         self._strict_response_validation = _strict_response_validation
@@ -678,6 +682,14 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
             if self._strict_response_validation:
                 return cast(ResponseT, validate_type(type_=cast_to, value=data))
 
+            fast = try_fast_construct_response(
+                cast_to=cast_to,
+                data=data,
+                rows_as_dicts=self.rows_format == "dict",
+            )
+            if fast is not None:
+                return cast(ResponseT, fast)
+
             return cast(ResponseT, construct_type(type_=cast_to, value=data))
         except pydantic.ValidationError as err:
             raise APIResponseValidationError(response=response, body=data) from err
@@ -896,6 +908,7 @@ class SyncAPIClient(BaseClient[httpx2.Client, Stream[Any]]):
         custom_query: Mapping[str, object] | None = None,
         _strict_response_validation: bool,
         compression: bool = False,
+        rows_format: RowsFormat = "model",
     ) -> None:
         if not is_given(timeout):
             # if the user passed in a custom http client with a non-default
@@ -925,6 +938,7 @@ class SyncAPIClient(BaseClient[httpx2.Client, Stream[Any]]):
             custom_headers=custom_headers,
             _strict_response_validation=_strict_response_validation,
             compression=compression,
+            rows_format=rows_format,
         )
         self._client = http_client or SyncHttpxClientWrapper(
             base_url=base_url,
@@ -1502,6 +1516,7 @@ class AsyncAPIClient(BaseClient[httpx2.AsyncClient, AsyncStream[Any]]):
         custom_headers: Mapping[str, str] | None = None,
         custom_query: Mapping[str, object] | None = None,
         compression: bool = False,
+        rows_format: RowsFormat = "model",
     ) -> None:
         if not is_given(timeout):
             # if the user passed in a custom http client with a non-default
@@ -1531,6 +1546,7 @@ class AsyncAPIClient(BaseClient[httpx2.AsyncClient, AsyncStream[Any]]):
             custom_headers=custom_headers,
             _strict_response_validation=_strict_response_validation,
             compression=compression,
+            rows_format=rows_format,
         )
         self._client = http_client or AsyncHttpxClientWrapper(
             base_url=base_url,
