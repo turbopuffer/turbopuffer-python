@@ -55,6 +55,7 @@ from turbopuffer.types import (
     QueryPerformance,
     ReadOnlyOptimizeResponse,
     RerankLimit,
+    RerankModelParams,
     Row,
     RrfParams,
     SaturateParams,

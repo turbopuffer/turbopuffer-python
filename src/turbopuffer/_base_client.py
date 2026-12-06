@@ -32,12 +32,12 @@ from typing import (
 from typing_extensions import Literal, override, get_origin
 
 import anyio
-import httpx
 import distro
+import httpx2
 import aiohttp
 import pydantic
 import aiohttp.resolver
-from httpx import URL
+from httpx2 import URL
 from aiohttp import ClientSession
 from pydantic import PrivateAttr
 
@@ -67,6 +67,7 @@ from ._types import (
 from ._utils import is_dict, is_list, asyncify, is_given, lru_cache, is_mapping
 from ._compat import PYDANTIC_V1, model_copy, model_dump
 from ._models import GenericModel, FinalRequestOptions, validate_type, construct_type
+from ._observer import SERIALIZE_TIMING_EXTENSION, RequestObserver, RequestObservation
 from ._response import (
     APIResponse,
     BaseAPIResponse,
@@ -89,8 +90,9 @@ from ._exceptions import (
     APIConnectionError,
     APIResponseValidationError,
 )
+from .lib.nested_body import nest_overload_body
 from .lib.transport_httpx import HttpxTransport
-from .lib.transport_aiohttp import AiohttpTransport
+from .lib.transport_aiohttp import AiohttpTransport, connection_trace_config
 
 log: logging.Logger = logging.getLogger(__name__)
 
@@ -106,14 +108,14 @@ _StreamT = TypeVar("_StreamT", bound=Stream[Any])
 _AsyncStreamT = TypeVar("_AsyncStreamT", bound=AsyncStream[Any])
 
 if TYPE_CHECKING:
-    from httpx._config import (
+    from httpx2._config import (
         DEFAULT_TIMEOUT_CONFIG,  # pyright: ignore[reportPrivateImportUsage]
     )
 
     HTTPX_DEFAULT_TIMEOUT = DEFAULT_TIMEOUT_CONFIG
 else:
     try:
-        from httpx._config import DEFAULT_TIMEOUT_CONFIG as HTTPX_DEFAULT_TIMEOUT
+        from httpx2._config import DEFAULT_TIMEOUT_CONFIG as HTTPX_DEFAULT_TIMEOUT
     except ImportError:
         # taken from https://github.com/encode/httpx/blob/3ba5fe0d7ac70222590e759c31442b1cab263791/httpx/_config.py#L366
         HTTPX_DEFAULT_TIMEOUT = Timeout(5.0)
@@ -198,9 +200,9 @@ class BasePage(GenericModel, Generic[_T]):
     def _get_page_items(self) -> Iterable[_T]:  # type: ignore[empty-body]
         ...
 
-    def _params_from_url(self, url: URL) -> httpx.QueryParams:
+    def _params_from_url(self, url: URL) -> httpx2.QueryParams:
         # TODO: do we have to preprocess params here?
-        return httpx.QueryParams(cast(Any, self._options.params)).merge(url.params)
+        return httpx2.QueryParams(cast(Any, self._options.params)).merge(url.params)
 
     def _info_to_options(self, info: PageInfo) -> FinalRequestOptions:
         options = model_copy(self._options)
@@ -362,7 +364,7 @@ class BaseAsyncPage(BasePage[_T], Generic[_T]):
         return await self._client._request_api_list(self._model, page=self.__class__, options=options)
 
 
-_HttpxClientT = TypeVar("_HttpxClientT", bound=Union[httpx.Client, httpx.AsyncClient])
+_HttpxClientT = TypeVar("_HttpxClientT", bound=Union[httpx2.Client, httpx2.AsyncClient])
 _DefaultStreamT = TypeVar("_DefaultStreamT", bound=Union[Stream[Any], AsyncStream[Any]])
 
 
@@ -376,6 +378,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
     _strict_response_validation: bool
     _idempotency_header: str | None
     _default_stream_cls: type[_DefaultStreamT] | None = None
+    _observer: RequestObserver | None = None
 
     def __init__(
         self,
@@ -412,7 +415,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
 
     def _make_status_error_from_response(
         self,
-        response: httpx.Response,
+        response: httpx2.Response,
     ) -> APIStatusError:
         if response.is_closed and not response.is_stream_consumed:
             # We can't read the response body as it has been closed
@@ -437,17 +440,17 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         err_msg: str,
         *,
         body: object,
-        response: httpx.Response,
+        response: httpx2.Response,
     ) -> _exceptions.APIStatusError:
         raise NotImplementedError()
 
-    def _build_headers(self, options: FinalRequestOptions, *, retries_taken: int = 0) -> httpx.Headers:
+    def _build_headers(self, options: FinalRequestOptions, *, retries_taken: int = 0) -> httpx2.Headers:
         custom_headers = options.headers or {}
         headers_dict = _merge_mappings(self.default_headers, custom_headers)
         self._validate_headers(headers_dict, custom_headers)
 
         # headers are case-insensitive while dictionaries are not.
-        headers = httpx.Headers(headers_dict)
+        headers = httpx2.Headers(headers_dict)
 
         idempotency_header = self._idempotency_header
         if idempotency_header and options.idempotency_key and idempotency_header not in headers:
@@ -479,7 +482,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         Merge a URL argument together with any 'base_url' on the client,
         to create the URL used for the outgoing request.
         """
-        # Copied from httpx's `_merge_url` method.
+        # Copied from httpx2's `_merge_url` method.
         merge_url = URL(url)
         if merge_url.is_relative_url:
             merge_raw_path = self.base_url.raw_path + merge_url.raw_path.lstrip(b"/")
@@ -495,7 +498,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         options: FinalRequestOptions,
         *,
         retries_taken: int = 0,
-    ) -> httpx.Request:
+    ) -> httpx2.Request:
         if log.isEnabledFor(logging.DEBUG):
             log.debug(
                 "Request options: %s",
@@ -512,7 +515,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
             )
         kwargs: dict[str, Any] = {}
 
-        json_data = options.json_data
+        json_data = nest_overload_body(options.url, options.json_data)
         if options.extra_json is not None:
             if json_data is None:
                 json_data = cast(Body, options.extra_json)
@@ -527,18 +530,18 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         files = options.files
 
         # If the given Content-Type header is multipart/form-data then it
-        # has to be removed so that httpx can generate the header with
+        # has to be removed so that httpx2 can generate the header with
         # additional information for us as it has to be in this form
         # for the server to be able to correctly parse the request:
         # multipart/form-data; boundary=---abc--
         if content_type is not None and content_type.startswith("multipart/form-data"):
             if "boundary" not in content_type:
                 # only remove the header if the boundary hasn't been explicitly set
-                # as the caller doesn't want httpx to come up with their own boundary
+                # as the caller doesn't want httpx2 to come up with their own boundary
                 headers.pop("Content-Type")
 
             # As we are now sending multipart/form-data instead of application/json
-            # we need to tell httpx to use it, https://www.python-httpx.org/advanced/clients/#multipart-file-encoding
+            # we need to tell httpx2 to use it, https://httpx2.pydantic.dev/advanced/clients/#multipart-file-encoding
             if json_data:
                 if not is_dict(json_data):
                     raise TypeError(
@@ -546,7 +549,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
                     )
                 kwargs["data"] = self._serialize_multipartform(json_data)
 
-            # httpx determines whether or not to send a "multipart/form-data"
+            # httpx2 determines whether or not to send a "multipart/form-data"
             # request based on the truthiness of the "files" argument.
             # This gets around that issue by generating a dict value that
             # evaluates to true.
@@ -577,16 +580,21 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
                 kwargs["content"] = json_data
             elif not files:
                 # Don't set content when JSON is sent as multipart/form-data,
-                # since httpx's content param overrides other body arguments
+                # since httpx2's content param overrides other body arguments
                 # We use our own json library for serialization, which might be faster
-                # than httpx's, and at worst will be the same (stdlib json).
+                # than httpx2's, and at worst will be the same (stdlib json).
+                serialize_begin = time.perf_counter_ns()
                 kwargs["content"] = json.dumps(json_data) if is_given(json_data) and json_data is not None else None
+                kwargs.setdefault("extensions", {})[SERIALIZE_TIMING_EXTENSION] = (
+                    serialize_begin,
+                    time.perf_counter_ns(),
+                )
             kwargs["files"] = files
         else:
             headers.pop("Content-Type", None)
             kwargs.pop("data", None)
 
-        # TODO: report this error to httpx
+        # TODO: report this error to httpx2
         return self._client.build_request(  # pyright: ignore[reportUnknownMemberType]
             headers=headers,
             timeout=self.timeout if isinstance(options.timeout, NotGiven) else options.timeout,
@@ -617,7 +625,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
 
             # If a value has already been set for this key then that
             # means we're sending data like `array[]=[1, 2, 3]` and we
-            # need to tell httpx that we want to send multiple values with
+            # need to tell httpx2 that we want to send multiple values with
             # the same key which is done by using a list or a tuple.
             #
             # Note: 2d arrays should never result in the same key at both
@@ -647,7 +655,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
 
         return cast_to
 
-    def _should_stream_response_body(self, request: httpx.Request) -> bool:
+    def _should_stream_response_body(self, request: httpx2.Request) -> bool:
         return request.headers.get(RAW_RESPONSE_HEADER) == "stream"  # type: ignore[no-any-return]
 
     def _process_response_data(
@@ -655,7 +663,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         *,
         data: object,
         cast_to: type[ResponseT],
-        response: httpx.Response,
+        response: httpx2.Response,
     ) -> ResponseT:
         if data is None:
             return cast(ResponseT, None)
@@ -679,7 +687,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         return Querystring()
 
     @property
-    def custom_auth(self) -> httpx.Auth | None:
+    def custom_auth(self) -> httpx2.Auth | None:
         return None
 
     @property
@@ -728,7 +736,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         # https://github.com/python/cpython/issues/88476
         return platform_headers(self._version, platform=self._platform)
 
-    def _parse_retry_after_header(self, response_headers: Optional[httpx.Headers] = None) -> float | None:
+    def _parse_retry_after_header(self, response_headers: Optional[httpx2.Headers] = None) -> float | None:
         """Returns a float of the number of seconds (not milliseconds) to wait after retrying, or None if unspecified.
 
         About the Retry-After header: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Retry-After
@@ -741,12 +749,15 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         # which is more precise than integer-seconds `retry-after`
         try:
             retry_ms_header = response_headers.get("retry-after-ms", None)
-            return float(retry_ms_header) / 1000
+            if retry_ms_header is not None:
+                return float(retry_ms_header) / 1000
         except (TypeError, ValueError):
             pass
 
         # Next, try parsing `retry-after` header as seconds (allowing nonstandard floats).
         retry_header = response_headers.get("retry-after")
+        if retry_header is None:
+            return None
         try:
             # note: the spec indicates that this should only ever be an integer
             # but if someone sends a float there's no reason for us to not respect it
@@ -766,7 +777,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         self,
         remaining_retries: int,
         options: FinalRequestOptions,
-        response_headers: Optional[httpx.Headers] = None,
+        response_headers: Optional[httpx2.Headers] = None,
     ) -> float:
         max_retries = options.get_max_retries(self.max_retries)
 
@@ -786,7 +797,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         timeout = sleep_seconds * jitter
         return timeout if timeout >= 0 else 0
 
-    def _should_retry(self, response: httpx.Response) -> bool:
+    def _should_retry(self, response: httpx2.Response) -> bool:
         # Note: this is not a standard header
         should_retry_header = response.headers.get("x-should-retry")
 
@@ -825,12 +836,12 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         return f"stainless-python-retry-{uuid.uuid4()}"
 
 
-class _DefaultHttpxClient(httpx.Client):
+class _DefaultHttpxClient(httpx2.Client):
     def __init__(self, **kwargs: Any) -> None:
         kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
         kwargs.setdefault("limits", DEFAULT_CONNECTION_LIMITS)
         kwargs.setdefault("follow_redirects", True)
-        # Mirrors httpx.Client._init_transport:
+        # Mirrors httpx2.Client._init_transport:
         # https://github.com/encode/httpx/blob/0.28.1/httpx/_client.py#L718
         kwargs.setdefault(
             "transport",
@@ -847,12 +858,12 @@ class _DefaultHttpxClient(httpx.Client):
 
 
 if TYPE_CHECKING:
-    DefaultHttpxClient = httpx.Client
-    """An alias to `httpx.Client` that provides the same defaults that this SDK
+    DefaultHttpxClient = httpx2.Client
+    """An alias to `httpx2.Client` that provides the same defaults that this SDK
     uses internally.
 
     This is useful because overriding the `http_client` with your own instance of
-    `httpx.Client` will result in httpx's defaults being used, not ours.
+    `httpx2.Client` will result in httpx2's defaults being used, not ours.
     """
 else:
     DefaultHttpxClient = _DefaultHttpxClient
@@ -869,8 +880,8 @@ class SyncHttpxClientWrapper(DefaultHttpxClient):
             pass
 
 
-class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
-    _client: httpx.Client
+class SyncAPIClient(BaseClient[httpx2.Client, Stream[Any]]):
+    _client: httpx2.Client
     _default_stream_cls: type[Stream[Any]] | None = None
 
     def __init__(
@@ -880,7 +891,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
         base_url: str | URL,
         max_retries: int = DEFAULT_MAX_RETRIES,
         timeout: float | Timeout | None | NotGiven = not_given,
-        http_client: httpx.Client | None = None,
+        http_client: httpx2.Client | None = None,
         custom_headers: Mapping[str, str] | None = None,
         custom_query: Mapping[str, object] | None = None,
         _strict_response_validation: bool,
@@ -899,9 +910,9 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
             else:
                 timeout = DEFAULT_TIMEOUT
 
-        if http_client is not None and not isinstance(http_client, httpx.Client):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if http_client is not None and not isinstance(http_client, httpx2.Client):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise TypeError(
-                f"Invalid `http_client` argument; Expected an instance of `httpx.Client` but got {type(http_client)}"
+                f"Invalid `http_client` argument; Expected an instance of `httpx2.Client` but got {type(http_client)}"
             )
 
         super().__init__(
@@ -925,7 +936,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
         return self._client.is_closed
 
     def close(self) -> None:
-        """Close the underlying HTTPX client.
+        """Close the underlying HTTPX2 client.
 
         The client will *not* be usable after this.
         """
@@ -954,7 +965,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
 
     def _prepare_request(
         self,
-        request: httpx.Request,  # noqa: ARG002
+        request: httpx2.Request,  # noqa: ARG002
     ) -> None:
         """This method is used as a callback for mutating the `Request` object
         after it has been constructed.
@@ -1012,22 +1023,20 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
             # ensure the idempotency key is reused between requests
             input_options.idempotency_key = self._idempotency_key()
 
-        response: httpx.Response | None = None
+        response: httpx2.Response | None = None
         max_retries = input_options.get_max_retries(self.max_retries)
+        observation = RequestObservation(self._observer, input_options)
 
         retries_taken = 0
         for retries_taken in range(max_retries + 1):
-            request_start = time.monotonic()
-
+            observation.start_attempt(retries_taken)
             options = model_copy(input_options)
             options = self._prepare_options(options)
 
             remaining_retries = max_retries - retries_taken
             request = self._build_request(options, retries_taken=retries_taken)
             self._prepare_request(request)
-            request.extensions["clock"] = {
-                "request_start": request_start,
-            }
+            observation.before_send(request)
 
             kwargs: HttpxSendArgs = {}
             if self.custom_auth is not None:
@@ -1045,8 +1054,9 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
                     stream=stream or self._should_stream_response_body(request=request),
                     **kwargs,
                 )
-            except httpx.TimeoutException as err:
-                log.debug("Encountered httpx.TimeoutException", exc_info=True)
+            except httpx2.TimeoutException as err:
+                log.debug("Encountered httpx2.TimeoutException", exc_info=True)
+                observation.on_error(err, final=remaining_retries <= 0)
 
                 if remaining_retries > 0:
                     self._sleep_for_retry(
@@ -1061,6 +1071,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
                 raise APITimeoutError(request=request) from err
             except Exception as err:
                 log.debug("Encountered Exception", exc_info=True)
+                observation.on_error(err, final=remaining_retries <= 0)
 
                 if remaining_retries > 0:
                     self._sleep_for_retry(
@@ -1073,7 +1084,12 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
 
                 log.debug("Raising connection error")
                 raise APIConnectionError(request=request) from err
+            except BaseException as err:
+                # Interrupts and cancellations end the request without retrying.
+                observation.on_error(err, final=True)
+                raise
 
+            observation.on_response(response)
             log.debug(
                 'HTTP Response: %s %s "%i %s" %s',
                 request.method,
@@ -1085,8 +1101,8 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
 
             try:
                 response.raise_for_status()
-            except httpx.HTTPStatusError as err:  # thrown on 4xx and 5xx status code
-                log.debug("Encountered httpx.HTTPStatusError", exc_info=True)
+            except httpx2.HTTPStatusError as err:  # thrown on 4xx and 5xx status code
+                log.debug("Encountered httpx2.HTTPStatusError", exc_info=True)
 
                 if remaining_retries > 0 and self._should_retry(err.response):
                     err.response.close()
@@ -1103,8 +1119,10 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
                 if not err.response.is_closed:
                     err.response.read()
 
+                status_error = self._make_status_error_from_response(err.response)
+                observation.finish(response=err.response, error=status_error)
                 log.debug("Re-raising status error")
-                raise self._make_status_error_from_response(err.response) from None
+                raise status_error from None
 
             break
 
@@ -1119,7 +1137,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
         )
 
     def _sleep_for_retry(
-        self, *, retries_taken: int, max_retries: int, options: FinalRequestOptions, response: httpx.Response | None
+        self, *, retries_taken: int, max_retries: int, options: FinalRequestOptions, response: httpx2.Response | None
     ) -> None:
         remaining_retries = max_retries - retries_taken
         if remaining_retries == 1:
@@ -1137,11 +1155,12 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
         *,
         cast_to: Type[ResponseT],
         options: FinalRequestOptions,
-        response: httpx.Response,
+        response: httpx2.Response,
         stream: bool,
         stream_cls: type[Stream[Any]] | type[AsyncStream[Any]] | None,
         retries_taken: int = 0,
     ) -> ResponseT:
+
         origin = get_origin(cast_to) or cast_to
 
         if (
@@ -1169,7 +1188,10 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
                 ),
             )
 
-        if cast_to == httpx.Response:
+        if cast_to == httpx2.Response:
+            # Unless streamed, the body was already read so the request is done.
+            if response.is_closed:
+                RequestObservation.of(response).finish(response=response, parsed=response)
             return cast(ResponseT, response)
 
         api_response = APIResponse(
@@ -1406,7 +1428,7 @@ class SyncAPIClient(BaseClient[httpx.Client, Stream[Any]]):
         return self._request_api_list(model, page, opts)
 
 
-class _DefaultAsyncHttpxClient(httpx.AsyncClient):
+class _DefaultAsyncHttpxClient(httpx2.AsyncClient):
     def __init__(self, **kwargs: Any) -> None:
         kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
         kwargs.setdefault("limits", DEFAULT_CONNECTION_LIMITS)
@@ -1418,6 +1440,7 @@ class _DefaultAsyncHttpxClient(httpx.AsyncClient):
             "transport",
             AiohttpTransport(
                 client=lambda: ClientSession(
+                    trace_configs=[connection_trace_config()],
                     connector=aiohttp.TCPConnector(
                         keepalive_timeout=kwargs["limits"].keepalive_expiry,
                         resolver=aiohttp.resolver.ThreadedResolver(),
@@ -1435,40 +1458,20 @@ class _DefaultAsyncHttpxClient(httpx.AsyncClient):
         super().__init__(**kwargs)
 
 
-# NOTE(benesch): unused in favor of _DefaultAsyncHttpxClient, which already
-# uses AiohttpTransport.
-try:
-    import httpx_aiohttp
-except ImportError:
-
-    class _DefaultAioHttpClient(httpx.AsyncClient):  # type: ignore
-        def __init__(self, **_kwargs: Any) -> None:
-            raise RuntimeError("To use the aiohttp client you must have installed the package with the `aiohttp` extra")
-else:
-
-    class _DefaultAioHttpClient(httpx_aiohttp.HttpxAiohttpClient):  # type: ignore
-        def __init__(self, **kwargs: Any) -> None:
-            kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
-            kwargs.setdefault("limits", DEFAULT_CONNECTION_LIMITS)
-            kwargs.setdefault("follow_redirects", True)
-
-            super().__init__(**kwargs)
-
-
 if TYPE_CHECKING:
-    DefaultAsyncHttpxClient = httpx.AsyncClient
-    """An alias to `httpx.AsyncClient` that provides the same defaults that this SDK
+    DefaultAsyncHttpxClient = httpx2.AsyncClient
+    """An alias to `httpx2.AsyncClient` that provides the same defaults that this SDK
     uses internally.
 
     This is useful because overriding the `http_client` with your own instance of
-    `httpx.AsyncClient` will result in httpx's defaults being used, not ours.
+    `httpx2.AsyncClient` will result in httpx2's defaults being used, not ours.
     """
 
-    DefaultAioHttpClient = httpx.AsyncClient
-    """An alias to `httpx.AsyncClient` that changes the default HTTP transport to `aiohttp`."""
+    DefaultAioHttpClient = httpx2.AsyncClient
+    """An alias to `httpx2.AsyncClient` that changes the default HTTP transport to `aiohttp`."""
 else:
     DefaultAsyncHttpxClient = _DefaultAsyncHttpxClient
-    DefaultAioHttpClient = _DefaultAsyncHttpxClient  # see note on _DefaultAioHttpClient above
+    DefaultAioHttpClient = _DefaultAsyncHttpxClient
 
 
 class AsyncHttpxClientWrapper(DefaultAsyncHttpxClient):
@@ -1483,8 +1486,8 @@ class AsyncHttpxClientWrapper(DefaultAsyncHttpxClient):
             pass
 
 
-class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
-    _client: httpx.AsyncClient
+class AsyncAPIClient(BaseClient[httpx2.AsyncClient, AsyncStream[Any]]):
+    _client: httpx2.AsyncClient
     _default_stream_cls: type[AsyncStream[Any]] | None = None
 
     def __init__(
@@ -1495,7 +1498,7 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
         _strict_response_validation: bool,
         max_retries: int = DEFAULT_MAX_RETRIES,
         timeout: float | Timeout | None | NotGiven = not_given,
-        http_client: httpx.AsyncClient | None = None,
+        http_client: httpx2.AsyncClient | None = None,
         custom_headers: Mapping[str, str] | None = None,
         custom_query: Mapping[str, object] | None = None,
         compression: bool = False,
@@ -1513,9 +1516,9 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
             else:
                 timeout = DEFAULT_TIMEOUT
 
-        if http_client is not None and not isinstance(http_client, httpx.AsyncClient):  # pyright: ignore[reportUnnecessaryIsInstance]
+        if http_client is not None and not isinstance(http_client, httpx2.AsyncClient):  # pyright: ignore[reportUnnecessaryIsInstance]
             raise TypeError(
-                f"Invalid `http_client` argument; Expected an instance of `httpx.AsyncClient` but got {type(http_client)}"
+                f"Invalid `http_client` argument; Expected an instance of `httpx2.AsyncClient` but got {type(http_client)}"
             )
 
         super().__init__(
@@ -1539,7 +1542,7 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
         return self._client.is_closed
 
     async def close(self) -> None:
-        """Close the underlying HTTPX client.
+        """Close the underlying HTTPX2 client.
 
         The client will *not* be usable after this.
         """
@@ -1565,7 +1568,7 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
 
     async def _prepare_request(
         self,
-        request: httpx.Request,  # noqa: ARG002
+        request: httpx2.Request,  # noqa: ARG002
     ) -> None:
         """This method is used as a callback for mutating the `Request` object
         after it has been constructed.
@@ -1628,22 +1631,20 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
             # ensure the idempotency key is reused between requests
             input_options.idempotency_key = self._idempotency_key()
 
-        response: httpx.Response | None = None
+        response: httpx2.Response | None = None
         max_retries = input_options.get_max_retries(self.max_retries)
+        observation = RequestObservation(self._observer, input_options)
 
         retries_taken = 0
         for retries_taken in range(max_retries + 1):
-            request_start = time.monotonic()
-
+            observation.start_attempt(retries_taken)
             options = model_copy(input_options)
             options = await self._prepare_options(options)
 
             remaining_retries = max_retries - retries_taken
             request = self._build_request(options, retries_taken=retries_taken)
             await self._prepare_request(request)
-            request.extensions["clock"] = {
-                "request_start": request_start,
-            }
+            observation.before_send(request, is_async=True)
 
             kwargs: HttpxSendArgs = {}
             if self.custom_auth is not None:
@@ -1661,8 +1662,9 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
                     stream=stream or self._should_stream_response_body(request=request),
                     **kwargs,
                 )
-            except httpx.TimeoutException as err:
-                log.debug("Encountered httpx.TimeoutException", exc_info=True)
+            except httpx2.TimeoutException as err:
+                log.debug("Encountered httpx2.TimeoutException", exc_info=True)
+                observation.on_error(err, final=remaining_retries <= 0)
 
                 if remaining_retries > 0:
                     await self._sleep_for_retry(
@@ -1677,6 +1679,7 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
                 raise APITimeoutError(request=request) from err
             except Exception as err:
                 log.debug("Encountered Exception", exc_info=True)
+                observation.on_error(err, final=remaining_retries <= 0)
 
                 if remaining_retries > 0:
                     await self._sleep_for_retry(
@@ -1689,7 +1692,12 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
 
                 log.debug("Raising connection error")
                 raise APIConnectionError(request=request) from err
+            except BaseException as err:
+                # Interrupts and cancellations end the request without retrying.
+                observation.on_error(err, final=True)
+                raise
 
+            observation.on_response(response)
             log.debug(
                 'HTTP Response: %s %s "%i %s" %s',
                 request.method,
@@ -1701,8 +1709,8 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
 
             try:
                 response.raise_for_status()
-            except httpx.HTTPStatusError as err:  # thrown on 4xx and 5xx status code
-                log.debug("Encountered httpx.HTTPStatusError", exc_info=True)
+            except httpx2.HTTPStatusError as err:  # thrown on 4xx and 5xx status code
+                log.debug("Encountered httpx2.HTTPStatusError", exc_info=True)
 
                 if remaining_retries > 0 and self._should_retry(err.response):
                     await err.response.aclose()
@@ -1719,8 +1727,10 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
                 if not err.response.is_closed:
                     await err.response.aread()
 
+                status_error = self._make_status_error_from_response(err.response)
+                observation.finish(response=err.response, error=status_error)
                 log.debug("Re-raising status error")
-                raise self._make_status_error_from_response(err.response) from None
+                raise status_error from None
 
             break
 
@@ -1735,7 +1745,7 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
         )
 
     async def _sleep_for_retry(
-        self, *, retries_taken: int, max_retries: int, options: FinalRequestOptions, response: httpx.Response | None
+        self, *, retries_taken: int, max_retries: int, options: FinalRequestOptions, response: httpx2.Response | None
     ) -> None:
         remaining_retries = max_retries - retries_taken
         if remaining_retries == 1:
@@ -1753,11 +1763,12 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
         *,
         cast_to: Type[ResponseT],
         options: FinalRequestOptions,
-        response: httpx.Response,
+        response: httpx2.Response,
         stream: bool,
         stream_cls: type[Stream[Any]] | type[AsyncStream[Any]] | None,
         retries_taken: int = 0,
     ) -> ResponseT:
+
         origin = get_origin(cast_to) or cast_to
 
         if (
@@ -1785,7 +1796,10 @@ class AsyncAPIClient(BaseClient[httpx.AsyncClient, AsyncStream[Any]]):
                 ),
             )
 
-        if cast_to == httpx.Response:
+        if cast_to == httpx2.Response:
+            # Unless streamed, the body was already read so the request is done.
+            if response.is_closed:
+                RequestObservation.of(response).finish(response=response, parsed=response)
             return cast(ResponseT, response)
 
         api_response = AsyncAPIResponse(
@@ -2022,7 +2036,7 @@ def make_request_options(
     extra_query: Query | None = None,
     extra_body: Body | None = None,
     idempotency_key: str | None = None,
-    timeout: float | httpx.Timeout | None | NotGiven = not_given,
+    timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     post_parser: PostParser | NotGiven = not_given,
 ) -> RequestOptions:
     """Create a dict of type RequestOptions without keys of NotGiven values."""

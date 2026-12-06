@@ -6,7 +6,7 @@ import os
 from typing import Any, Type, Mapping
 from typing_extensions import Self, override
 
-import httpx
+import httpx2
 
 from . import _exceptions
 from ._qs import Querystring
@@ -34,6 +34,7 @@ from ._utils import (
 )
 from ._models import FinalRequestOptions
 from ._version import __version__
+from ._observer import RequestObservation
 from ._response import (
     to_raw_response_wrapper,
     to_streamed_response_wrapper,
@@ -58,6 +59,7 @@ from .lib.namespace import (
     NamespaceWithStreamingResponse,
     AsyncNamespaceWithStreamingResponse,
 )
+from .lib.telemetry import TurbopufferObserver, telemetry_buffer
 from .types.namespace_summary import NamespaceSummary
 
 __all__ = [
@@ -87,17 +89,19 @@ class Turbopuffer(SyncAPIClient):
         api_key: str | None = None,
         region: str | None = None,
         default_namespace: str | None = None,
-        base_url: str | httpx.URL | None = None,
+        base_url: str | httpx2.URL | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
-        # Configure a custom httpx client.
+        # Configure a custom httpx2 client.
         # We provide a `DefaultHttpxClient` class that you can pass to retain the default values we use for `limits`, `timeout` & `follow_redirects`.
-        # See the [httpx documentation](https://www.python-httpx.org/api/#client) for more details.
-        http_client: httpx.Client | None = None,
+        # See the [httpx2 documentation](https://httpx2.pydantic.dev/api/#client) for more details.
+        http_client: httpx2.Client | None = None,
         # Enable or disable request compression. When enabled, requests larger than 1024 bytes are automatically compressed with gzip.
         compression: bool = False,
+        # Enable or disable sending client-side request timings to turbopuffer on subsequent requests.
+        telemetry: bool | None = None,
         # Enable or disable schema validation for data returned by the API.
         # When enabled an error APIResponseValidationError is raised
         # if the API responds with invalid data for the expected schema.
@@ -113,6 +117,7 @@ class Turbopuffer(SyncAPIClient):
         This automatically infers the following arguments from their corresponding environment variables if they are not provided:
         - `api_key` from `TURBOPUFFER_API_KEY`
         - `region` from `TURBOPUFFER_REGION` (unless base_url is overridden)
+        - `telemetry` from `TURBOPUFFER_TELEMETRY`
         """
         if api_key is None:
             api_key = os.environ.get("TURBOPUFFER_API_KEY")
@@ -167,6 +172,8 @@ class Turbopuffer(SyncAPIClient):
             compression=compression,
         )
 
+        self._telemetry = telemetry_buffer(telemetry, self.api_key, self.base_url)
+        self._observer = TurbopufferObserver(self._telemetry)
         self.with_raw_response = TurbopufferWithRawResponse(self)
         self.with_streaming_response = TurbopufferWithStreamedResponse(self)
 
@@ -200,15 +207,16 @@ class Turbopuffer(SyncAPIClient):
         api_key: str | None = None,
         region: str | None = None,
         default_namespace: str | None = None,
-        base_url: str | httpx.URL | None = None,
+        base_url: str | httpx2.URL | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
-        http_client: httpx.Client | None = None,
+        http_client: httpx2.Client | None = None,
         max_retries: int | NotGiven = not_given,
         default_headers: Mapping[str, str] | None = None,
         set_default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
         set_default_query: Mapping[str, object] | None = None,
         compression: bool | None = None,
+        telemetry: bool | None = None,
         _extra_kwargs: Mapping[str, Any] = {},
     ) -> Self:
         """
@@ -244,6 +252,7 @@ class Turbopuffer(SyncAPIClient):
             default_headers=headers,
             default_query=params,
             compression=compression if compression is not None else self.compression,
+            telemetry=telemetry if telemetry is not None else self._telemetry is not None,
             **_extra_kwargs,
         )
 
@@ -262,7 +271,7 @@ class Turbopuffer(SyncAPIClient):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncNamespacePage[NamespaceSummary]:
         """
         List namespaces.
@@ -317,7 +326,7 @@ class Turbopuffer(SyncAPIClient):
         err_msg: str,
         *,
         body: object,
-        response: httpx.Response,
+        response: httpx2.Response,
     ) -> APIStatusError:
         if response.status_code == 400:
             return _exceptions.BadRequestError(err_msg, response=response, body=body)
@@ -355,14 +364,21 @@ class Turbopuffer(SyncAPIClient):
         *,
         cast_to: Type[ResponseT],
         options: FinalRequestOptions,
-        response: httpx.Response,
+        response: httpx2.Response,
         stream: bool,
         stream_cls: type[Stream[Any]] | type[AsyncStream[Any]] | None,
         retries_taken: int = 0,
     ) -> ResponseT:
-        response = respond_async.process_response(response=response, client=self, options=options)
-        if response.is_error:
-            raise self._make_status_error_from_response(response)
+        observation = RequestObservation.of(response)
+        try:
+            response = respond_async.process_response(response=response, client=self, options=options)
+            if response.is_error:
+                raise self._make_status_error_from_response(response)
+        except BaseException as err:
+            # Polling happens after the retry loop, which would otherwise finish the request.
+            final = getattr(err, "response", None)
+            observation.finish(response=final if isinstance(final, httpx2.Response) else response, error=err)
+            raise
 
         return super()._process_response(
             cast_to=cast_to,
@@ -389,17 +405,19 @@ class AsyncTurbopuffer(AsyncAPIClient):
         api_key: str | None = None,
         region: str | None = None,
         default_namespace: str | None = None,
-        base_url: str | httpx.URL | None = None,
+        base_url: str | httpx2.URL | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
         max_retries: int = DEFAULT_MAX_RETRIES,
         default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
-        # Configure a custom httpx client.
+        # Configure a custom httpx2 client.
         # We provide a `DefaultAsyncHttpxClient` class that you can pass to retain the default values we use for `limits`, `timeout` & `follow_redirects`.
-        # See the [httpx documentation](https://www.python-httpx.org/api/#asyncclient) for more details.
-        http_client: httpx.AsyncClient | None = None,
+        # See the [httpx2 documentation](https://httpx2.pydantic.dev/api/#asyncclient) for more details.
+        http_client: httpx2.AsyncClient | None = None,
         # Enable or disable request compression. When enabled, requests larger than 1024 bytes are automatically compressed with gzip.
         compression: bool = False,
+        # Enable or disable sending client-side request timings to turbopuffer on subsequent requests.
+        telemetry: bool | None = None,
         # Enable or disable schema validation for data returned by the API.
         # When enabled an error APIResponseValidationError is raised
         # if the API responds with invalid data for the expected schema.
@@ -415,6 +433,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
         This automatically infers the following arguments from their corresponding environment variables if they are not provided:
         - `api_key` from `TURBOPUFFER_API_KEY`
         - `region` from `TURBOPUFFER_REGION` (unless base_url is overridden)
+        - `telemetry` from `TURBOPUFFER_TELEMETRY`
         """
         if api_key is None:
             api_key = os.environ.get("TURBOPUFFER_API_KEY")
@@ -469,6 +488,8 @@ class AsyncTurbopuffer(AsyncAPIClient):
             compression=compression,
         )
 
+        self._telemetry = telemetry_buffer(telemetry, self.api_key, self.base_url)
+        self._observer = TurbopufferObserver(self._telemetry)
         self.with_raw_response = AsyncTurbopufferWithRawResponse(self)
         self.with_streaming_response = AsyncTurbopufferWithStreamedResponse(self)
 
@@ -502,15 +523,16 @@ class AsyncTurbopuffer(AsyncAPIClient):
         api_key: str | None = None,
         region: str | None = None,
         default_namespace: str | None = None,
-        base_url: str | httpx.URL | None = None,
+        base_url: str | httpx2.URL | None = None,
         timeout: float | Timeout | None | NotGiven = not_given,
-        http_client: httpx.AsyncClient | None = None,
+        http_client: httpx2.AsyncClient | None = None,
         max_retries: int | NotGiven = not_given,
         default_headers: Mapping[str, str] | None = None,
         set_default_headers: Mapping[str, str] | None = None,
         default_query: Mapping[str, object] | None = None,
         set_default_query: Mapping[str, object] | None = None,
         compression: bool | None = None,
+        telemetry: bool | None = None,
         _extra_kwargs: Mapping[str, Any] = {},
     ) -> Self:
         """
@@ -546,6 +568,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
             default_headers=headers,
             default_query=params,
             compression=compression if compression is not None else self.compression,
+            telemetry=telemetry if telemetry is not None else self._telemetry is not None,
             **_extra_kwargs,
         )
 
@@ -564,7 +587,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[NamespaceSummary, AsyncNamespacePage[NamespaceSummary]]:
         """
         List namespaces.
@@ -619,7 +642,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
         err_msg: str,
         *,
         body: object,
-        response: httpx.Response,
+        response: httpx2.Response,
     ) -> APIStatusError:
         if response.status_code == 400:
             return _exceptions.BadRequestError(err_msg, response=response, body=body)
@@ -657,14 +680,21 @@ class AsyncTurbopuffer(AsyncAPIClient):
         *,
         cast_to: Type[ResponseT],
         options: FinalRequestOptions,
-        response: httpx.Response,
+        response: httpx2.Response,
         stream: bool,
         stream_cls: type[Stream[Any]] | type[AsyncStream[Any]] | None,
         retries_taken: int = 0,
     ) -> ResponseT:
-        response = await respond_async.process_response_aio(response=response, client=self, options=options)
-        if response.is_error:
-            raise self._make_status_error_from_response(response)
+        observation = RequestObservation.of(response)
+        try:
+            response = await respond_async.process_response_aio(response=response, client=self, options=options)
+            if response.is_error:
+                raise self._make_status_error_from_response(response)
+        except BaseException as err:
+            # Polling happens after the retry loop, which would otherwise finish the request.
+            final = getattr(err, "response", None)
+            observation.finish(response=final if isinstance(final, httpx2.Response) else response, error=err)
+            raise
 
         return await super()._process_response(
             cast_to=cast_to,

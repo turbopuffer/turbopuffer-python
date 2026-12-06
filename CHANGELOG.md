@@ -1,5 +1,60 @@
 # Changelog
 
+## [3.1.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.0.0...v3.1.0) (2026-10-28)
+
+
+### Features
+
+* openapi: add encryption_context to customer-managed encryption ([8fe0229](https://github.com/turbopuffer/turbopuffer-python/commit/8fe02292208cb5086b3843321ac79ff853dd3f24))
+* spec: split query consistency into strong and eventual variants ([a9ad579](https://github.com/turbopuffer/turbopuffer-python/commit/a9ad57946cff92408749812bb4b523df5f0d1d54))
+* tpuf-engine: add max_staleness_seconds to eventual consistency ([bf3422c](https://github.com/turbopuffer/turbopuffer-python/commit/bf3422ce8d8a5da2a990d70cd9d6b6e69144835f))
+
+
+### Chores
+
+* keep custom code out of spec-driven generated files ([#291](https://github.com/turbopuffer/turbopuffer-python/issues/291)) ([90c36bb](https://github.com/turbopuffer/turbopuffer-python/commit/90c36bbae208f01dffbba50400f33552a0f9fb76))
+
+## [3.0.0](https://github.com/turbopuffer/turbopuffer-python/compare/v2.14.0...v3.0.0) (2026-10-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* Upgrade from httpx to httpx2
+
+### Features
+
+* Send client-generated request IDs ([#284](https://github.com/turbopuffer/turbopuffer-python/issues/284)) ([3b4dc40](https://github.com/turbopuffer/turbopuffer-python/commit/3b4dc4060a2bec463161905b6567fa5cc5a9a2e8))
+* Upgrade from httpx to httpx2 ([cde3711](https://github.com/turbopuffer/turbopuffer-python/commit/cde3711a92431f614cafe6baee01fa9c84e275a1))
+
+## [2.14.0](https://github.com/turbopuffer/turbopuffer-python/compare/v2.13.0...v2.14.0) (2026-10-20)
+
+
+### Features
+
+* OpenAPI: Add missing descriptions to prettify docblocks in output SDKs ([a2f329e](https://github.com/turbopuffer/turbopuffer-python/commit/a2f329ef4d5ee9e6d72379fb21f5baae6332927c))
+* Revamp client telemetry in preparation for send to server ([66b1938](https://github.com/turbopuffer/turbopuffer-python/commit/66b1938f09141d69c97bc6c30e45f907baf7c979))
+
+
+### Bug Fixes
+
+* honor compression option in urllib3 transport ([#280](https://github.com/turbopuffer/turbopuffer-python/issues/280)) ([7d864b9](https://github.com/turbopuffer/turbopuffer-python/commit/7d864b98b618e6fab5cb4dfe4f4b31d1cc02460d))
+
+## [2.13.0](https://github.com/turbopuffer/turbopuffer-python/compare/v2.12.0...v2.13.0) (2026-10-13)
+
+
+### Features
+
+* rerank: support reranking with a model ([c3a9e57](https://github.com/turbopuffer/turbopuffer-python/commit/c3a9e574c277ab06080f438e55fae588f68e33c5))
+
+## [2.12.0](https://github.com/turbopuffer/turbopuffer-python/compare/v2.11.0...v2.12.0) (2026-10-09)
+
+
+### Features
+
+* embedding: openapi embedding stats ([fcb7d85](https://github.com/turbopuffer/turbopuffer-python/commit/fcb7d854e14958c1510a0119d0eda82594fe6d92))
+* embedding: openapi embedding stats ([2ade25f](https://github.com/turbopuffer/turbopuffer-python/commit/2ade25f158c6de52be2766012867d2b90ad19345))
+* metadata: expose unindexed_rows in index status ([6ed4bb7](https://github.com/turbopuffer/turbopuffer-python/commit/6ed4bb7be1c1f19aadf7d3201576259b01e20448))
+
 ## [2.11.0](https://github.com/turbopuffer/turbopuffer-python/compare/v2.10.2...v2.11.0) (2026-10-07)
 
 

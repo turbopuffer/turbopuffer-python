@@ -12,13 +12,13 @@ __all__ = ["ReadOnlyOptimizeResponse"]
 class ReadOnlyOptimizeResponse(BaseModel):
     """The response to a successful read-only optimize request."""
 
+    billing: WriteBilling
+    """The billing information for a write request."""
+
     status: Literal["OK", "ACCEPTED"]
     """
     `OK` if the namespace is optimized for a read-only workload, or `ACCEPTED` if
     the optimization is in progress.
     """
-
-    billing: Optional[WriteBilling] = None
-    """The billing information for a write request."""
 
     message: Optional[str] = None

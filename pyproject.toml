@@ -1,6 +1,6 @@
 [project]
 name = "turbopuffer"
-version = "2.11.0"
+version = "3.1.0"
 description = "The official Python library for the turbopuffer API"
 dynamic = ["readme"]
 license = "MIT"
@@ -9,7 +9,7 @@ authors = [
 ]
 
 dependencies = [
-  "httpx>=0.23.0, <1",
+  "httpx2>=2.16.0, <3",
     "aiohttp>=3.10.11, <4",
   "pydantic>=1.9.0, <3",
     "pybase64>=1.4.1, <2",
@@ -21,16 +21,15 @@ dependencies = [
   "orjson>=3.10.15, <4",
 ]
 
-requires-python = ">= 3.9"
+requires-python = ">= 3.11"
 classifiers = [
   "Typing :: Typed",
   "Intended Audience :: Developers",
-  "Programming Language :: Python :: 3.9",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Operating System :: OS Independent",
   "Operating System :: POSIX",
   "Operating System :: MacOS",
@@ -41,7 +40,7 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-aiohttp = ["aiohttp", "httpx_aiohttp>=0.1.9"]
+aiohttp = []
 fast = []
 urllib3 = ["urllib3>=2.2.3, <3"]
 
@@ -51,7 +50,7 @@ Repository = "https://github.com/turbopuffer/turbopuffer-python"
 
 [tool.uv]
 managed = true
-required-version = ">=0.9"
+required-version = ">=0.13"
 conflicts = [
     [
       { group = "pydantic-v1" },
@@ -64,7 +63,6 @@ conflicts = [
 dev = [
     "pyright==1.1.399",
     "mypy==1.17",
-    "respx",
     "pytest",
     "pytest-asyncio",
     "pytest-xdist",
@@ -80,8 +78,7 @@ pydantic-v1 = [
     "pydantic>=1.9.0,<2",
 ]
 pydantic-v2 = [
-    "pydantic~=2.0 ; python_full_version < '3.14'",
-    "pydantic~=2.12 ; python_full_version >= '3.14'",
+    "pydantic~=2.14",
 ]
 
 [build-system]
@@ -137,10 +134,13 @@ filterwarnings = [
 # there are a couple of flags that are still disabled by
 # default in strict mode as they are experimental and niche.
 typeCheckingMode = "strict"
-pythonVersion = "3.9"
+pythonVersion = "3.11"
 
 exclude = [
-    "_dev", 
+    "tests/respx2",
+    # Generated against `client.namespaces`, which `client.namespace(...)` replaces.
+    "tests/api_resources/test_namespaces.py",
+    "_dev",
     ".venv",
     ".nox",
     ".git",
@@ -206,10 +206,15 @@ ignore_errors = true
 ignore_missing_imports = true
 
 
+[[tool.mypy.overrides]]
+module = "tests.respx2.*"
+ignore_errors = true
+
 [tool.ruff]
+extend-exclude = ["tests/respx2"]
 line-length = 120
 output-format = "grouped"
-target-version = "py38"
+target-version = "py311"
 
 [tool.ruff.format]
 docstring-code-format = true

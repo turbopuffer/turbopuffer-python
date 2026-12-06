@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, Optional, cast
 
-import httpx
+import httpx2
 
 from ..types import (
     DistanceMetric,
     VectorEncoding,
+    RerankModelParams,
     CopyFromNamespaceParams,
     BranchFromNamespaceParams,
     namespace_query_params,
@@ -32,7 +33,6 @@ from .._response import (
     async_to_raw_response_wrapper,
     async_to_streamed_response_wrapper,
 )
-from .._exceptions import NotFoundError
 from .._base_client import make_request_options
 from ..types.custom import Filter, RankBy, GroupBy, RerankBy, AggregateBy
 from ..types.id_param import IDParam
@@ -42,6 +42,7 @@ from ..types.distance_metric import DistanceMetric
 from ..types.vector_encoding import VectorEncoding
 from ..types.encryption_param import EncryptionParam
 from ..types.namespace_metadata import NamespaceMetadata
+from ..types.rerank_model_params import RerankModelParams
 from ..types.sharding_config_param import ShardingConfigParam
 from ..types.attribute_schema_param import AttributeSchemaParam
 from ..types.include_attributes_param import IncludeAttributesParam
@@ -95,7 +96,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceBranchFromResponse:
         """
         Creates an instant, copy-on-write clone of a namespace.
@@ -117,11 +118,9 @@ class NamespacesResource(SyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return self._post(
             path_template("/v2/namespaces/{namespace}?stainless_overload=branchFrom", namespace=namespace),
-            body={
-                "branch_from_namespace": maybe_transform(
-                    {"source_namespace": source_namespace}, namespace_branch_from_params.NamespaceBranchFromParams
-                )
-            },
+            body=maybe_transform(
+                {"source_namespace": source_namespace}, namespace_branch_from_params.NamespaceBranchFromParams
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -141,7 +140,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceCopyFromResponse:
         """
         Copy all documents from another namespace into this one.
@@ -169,17 +168,15 @@ class NamespacesResource(SyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return self._post(
             path_template("/v2/namespaces/{namespace}?stainless_overload=copyFrom", namespace=namespace),
-            body={
-                "copy_from_namespace": maybe_transform(
-                    {
-                        "source_namespace": source_namespace,
-                        "dest_encryption": dest_encryption,
-                        "source_api_key": source_api_key,
-                        "source_region": source_region,
-                    },
-                    namespace_copy_from_params.NamespaceCopyFromParams,
-                )
-            },
+            body=maybe_transform(
+                {
+                    "source_namespace": source_namespace,
+                    "dest_encryption": dest_encryption,
+                    "source_api_key": source_api_key,
+                    "source_region": source_region,
+                },
+                namespace_copy_from_params.NamespaceCopyFromParams,
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -195,7 +192,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceDeleteAllResponse:
         """
         Delete namespace.
@@ -243,7 +240,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceExplainQueryResponse:
         """
         Explain a query plan.
@@ -329,7 +326,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceHintCacheWarmResponse:
         """
         Signal turbopuffer to prepare for low-latency requests.
@@ -364,7 +361,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
         """
         Get metadata about a namespace.
@@ -405,7 +402,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMultiQueryResponse:
         """
         Issue multiple concurrent queries filter or search documents.
@@ -463,7 +460,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> CopyFromNamespaceOperation:
         """
         Retrieve the current status of a copy operation.
@@ -515,6 +512,7 @@ class NamespacesResource(SyncAPIResource):
         limit: namespace_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
+        rerank_by: RerankModelParams | Omit = omit,
         top_k: int | Omit = omit,
         vector_encoding: VectorEncoding | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
@@ -522,7 +520,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceQueryResponse:
         """
         Query, filter, full-text search and vector search documents.
@@ -557,6 +555,8 @@ class NamespacesResource(SyncAPIResource):
 
           rank_by: How to rank the documents in the namespace.
 
+          rerank_by: Rerank retrieved candidates with a model.
+
           top_k: The number of results to return.
 
           vector_encoding: The encoding to use for vectors in the response.
@@ -588,6 +588,7 @@ class NamespacesResource(SyncAPIResource):
                     "limit": limit,
                     "offset": offset,
                     "rank_by": rank_by,
+                    "rerank_by": rerank_by,
                     "top_k": top_k,
                     "vector_encoding": vector_encoding,
                 },
@@ -608,7 +609,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ReadOnlyOptimizeResponse:
         """
         Optimize a namespace for a read-only workload.
@@ -648,7 +649,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceRecallResponse:
         """Evaluate recall.
 
@@ -706,7 +707,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceSchemaResponse:
         """
         Get namespace schema.
@@ -732,14 +733,6 @@ class NamespacesResource(SyncAPIResource):
             cast_to=NamespaceSchemaResponse,
         )
 
-    def exists(self) -> bool:
-        """Check whether the namespace exists."""
-        try:
-            self.schema()
-            return True
-        except NotFoundError:
-            return False
-
     def start_copy_from(
         self,
         *,
@@ -753,7 +746,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceStartCopyFromResponse:
         """Start copying all documents from another namespace into this one.
 
@@ -784,17 +777,15 @@ class NamespacesResource(SyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return self._post(
             path_template("/v2/namespaces/{namespace}/async?stainless_overload=startCopyFrom", namespace=namespace),
-            body={
-                "copy_from_namespace": maybe_transform(
-                    {
-                        "source_namespace": source_namespace,
-                        "dest_encryption": dest_encryption,
-                        "source_api_key": source_api_key,
-                        "source_region": source_region,
-                    },
-                    namespace_start_copy_from_params.NamespaceStartCopyFromParams,
-                )
-            },
+            body=maybe_transform(
+                {
+                    "source_namespace": source_namespace,
+                    "dest_encryption": dest_encryption,
+                    "source_api_key": source_api_key,
+                    "source_region": source_region,
+                },
+                namespace_start_copy_from_params.NamespaceStartCopyFromParams,
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -812,7 +803,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
         """
         Update metadata configuration for a namespace.
@@ -865,7 +856,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceUpdateSchemaResponse:
         """
         Update namespace schema.
@@ -924,7 +915,7 @@ class NamespacesResource(SyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceWriteResponse:
         """
         Create, update, or delete documents.
@@ -953,7 +944,7 @@ class NamespacesResource(SyncAPIResource):
 
           encryption: The encryption configuration for a namespace.
 
-          patch_by_filter: The patch and filter specifying which documents to patch.
+          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`.
 
           patch_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
 
@@ -1026,6 +1017,16 @@ class NamespacesResource(SyncAPIResource):
             cast_to=NamespaceWriteResponse,
         )
 
+    def exists(self) -> bool:
+        """Check whether the namespace exists."""
+        from .._exceptions import NotFoundError
+
+        try:
+            self.schema()
+            return True
+        except NotFoundError:
+            return False
+
 
 class AsyncNamespacesResource(AsyncAPIResource):
     @cached_property
@@ -1057,7 +1058,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceBranchFromResponse:
         """
         Creates an instant, copy-on-write clone of a namespace.
@@ -1079,11 +1080,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return await self._post(
             path_template("/v2/namespaces/{namespace}?stainless_overload=branchFrom", namespace=namespace),
-            body={
-                "branch_from_namespace": await async_maybe_transform(
-                    {"source_namespace": source_namespace}, namespace_branch_from_params.NamespaceBranchFromParams
-                )
-            },
+            body=await async_maybe_transform(
+                {"source_namespace": source_namespace}, namespace_branch_from_params.NamespaceBranchFromParams
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -1103,7 +1102,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceCopyFromResponse:
         """
         Copy all documents from another namespace into this one.
@@ -1131,17 +1130,15 @@ class AsyncNamespacesResource(AsyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return await self._post(
             path_template("/v2/namespaces/{namespace}?stainless_overload=copyFrom", namespace=namespace),
-            body={
-                "copy_from_namespace": await async_maybe_transform(
-                    {
-                        "source_namespace": source_namespace,
-                        "dest_encryption": dest_encryption,
-                        "source_api_key": source_api_key,
-                        "source_region": source_region,
-                    },
-                    namespace_copy_from_params.NamespaceCopyFromParams,
-                )
-            },
+            body=await async_maybe_transform(
+                {
+                    "source_namespace": source_namespace,
+                    "dest_encryption": dest_encryption,
+                    "source_api_key": source_api_key,
+                    "source_region": source_region,
+                },
+                namespace_copy_from_params.NamespaceCopyFromParams,
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -1157,7 +1154,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceDeleteAllResponse:
         """
         Delete namespace.
@@ -1205,7 +1202,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceExplainQueryResponse:
         """
         Explain a query plan.
@@ -1291,7 +1288,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceHintCacheWarmResponse:
         """
         Signal turbopuffer to prepare for low-latency requests.
@@ -1326,7 +1323,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
         """
         Get metadata about a namespace.
@@ -1367,7 +1364,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMultiQueryResponse:
         """
         Issue multiple concurrent queries filter or search documents.
@@ -1425,7 +1422,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> CopyFromNamespaceOperation:
         """
         Retrieve the current status of a copy operation.
@@ -1477,6 +1474,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         limit: namespace_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
+        rerank_by: RerankModelParams | Omit = omit,
         top_k: int | Omit = omit,
         vector_encoding: VectorEncoding | Omit = omit,
         # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
@@ -1484,7 +1482,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceQueryResponse:
         """
         Query, filter, full-text search and vector search documents.
@@ -1519,6 +1517,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           rank_by: How to rank the documents in the namespace.
 
+          rerank_by: Rerank retrieved candidates with a model.
+
           top_k: The number of results to return.
 
           vector_encoding: The encoding to use for vectors in the response.
@@ -1550,6 +1550,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     "limit": limit,
                     "offset": offset,
                     "rank_by": rank_by,
+                    "rerank_by": rerank_by,
                     "top_k": top_k,
                     "vector_encoding": vector_encoding,
                 },
@@ -1570,7 +1571,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> ReadOnlyOptimizeResponse:
         """
         Optimize a namespace for a read-only workload.
@@ -1610,7 +1611,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceRecallResponse:
         """Evaluate recall.
 
@@ -1668,7 +1669,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceSchemaResponse:
         """
         Get namespace schema.
@@ -1694,14 +1695,6 @@ class AsyncNamespacesResource(AsyncAPIResource):
             cast_to=NamespaceSchemaResponse,
         )
 
-    async def exists(self) -> bool:
-        """Check whether the namespace exists."""
-        try:
-            await self.schema()
-            return True
-        except NotFoundError:
-            return False
-
     async def start_copy_from(
         self,
         *,
@@ -1715,7 +1708,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceStartCopyFromResponse:
         """Start copying all documents from another namespace into this one.
 
@@ -1746,17 +1739,15 @@ class AsyncNamespacesResource(AsyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return await self._post(
             path_template("/v2/namespaces/{namespace}/async?stainless_overload=startCopyFrom", namespace=namespace),
-            body={
-                "copy_from_namespace": await async_maybe_transform(
-                    {
-                        "source_namespace": source_namespace,
-                        "dest_encryption": dest_encryption,
-                        "source_api_key": source_api_key,
-                        "source_region": source_region,
-                    },
-                    namespace_start_copy_from_params.NamespaceStartCopyFromParams,
-                )
-            },
+            body=await async_maybe_transform(
+                {
+                    "source_namespace": source_namespace,
+                    "dest_encryption": dest_encryption,
+                    "source_api_key": source_api_key,
+                    "source_region": source_region,
+                },
+                namespace_start_copy_from_params.NamespaceStartCopyFromParams,
+            ),
             options=make_request_options(
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
@@ -1774,7 +1765,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
         """
         Update metadata configuration for a namespace.
@@ -1827,7 +1818,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceUpdateSchemaResponse:
         """
         Update namespace schema.
@@ -1886,7 +1877,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_headers: Headers | None = None,
         extra_query: Query | None = None,
         extra_body: Body | None = None,
-        timeout: float | httpx.Timeout | None | NotGiven = not_given,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceWriteResponse:
         """
         Create, update, or delete documents.
@@ -1915,7 +1906,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           encryption: The encryption configuration for a namespace.
 
-          patch_by_filter: The patch and filter specifying which documents to patch.
+          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`.
 
           patch_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
 
@@ -1987,6 +1978,16 @@ class AsyncNamespacesResource(AsyncAPIResource):
             ),
             cast_to=NamespaceWriteResponse,
         )
+
+    async def exists(self) -> bool:
+        """Check whether the namespace exists."""
+        from .._exceptions import NotFoundError
+
+        try:
+            await self.schema()
+            return True
+        except NotFoundError:
+            return False
 
 
 class NamespacesResourceWithRawResponse:
