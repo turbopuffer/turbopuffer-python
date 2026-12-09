@@ -10,6 +10,7 @@ from typing import (
     Type,
     Union,
     Generic,
+    Mapping,
     TypeVar,
     Callable,
     Iterable,
@@ -74,6 +75,7 @@ from ._compat import (
     parse_obj,
     get_origin,
     is_literal_type,
+    field_outer_type,
     get_model_config,
     get_model_fields,
     field_get_default,
@@ -207,59 +209,7 @@ class BaseModel(pydantic.BaseModel):
         _fields_set: set[str] | None = None,
         **values: object,
     ) -> ModelT:
-        m = __cls.__new__(__cls)
-        fields_values: dict[str, object] = {}
-
-        config = get_model_config(__cls)
-        populate_by_name = (
-            config.allow_population_by_field_name
-            if isinstance(config, _ConfigProtocol)
-            else config.get("populate_by_name")
-        )
-
-        if _fields_set is None:
-            _fields_set = set()
-
-        model_fields = get_model_fields(__cls)
-        for name, field in model_fields.items():
-            key = field.alias
-            if key is None or (key not in values and populate_by_name):
-                key = name
-
-            if key in values:
-                fields_values[name] = _construct_field(value=values[key], field=field, key=key)
-                _fields_set.add(name)
-            else:
-                fields_values[name] = field_get_default(field)
-
-        extra_field_type = _get_extra_fields_type(__cls)
-
-        _extra = {}
-        for key, value in values.items():
-            if key not in model_fields:
-                parsed = construct_type(value=value, type_=extra_field_type) if extra_field_type is not None else value
-
-                if PYDANTIC_V1:
-                    _fields_set.add(key)
-                    fields_values[key] = parsed
-                else:
-                    _extra[key] = parsed
-
-        object.__setattr__(m, "__dict__", fields_values)
-
-        if PYDANTIC_V1:
-            # init_private_attributes() does not exist in v2
-            m._init_private_attributes()  # type: ignore
-
-            # copied from Pydantic v1's `construct()` method
-            object.__setattr__(m, "__fields_set__", _fields_set)
-        else:
-            # these properties are copied from Pydantic's `model_construct()` method
-            object.__setattr__(m, "__pydantic_private__", None)
-            object.__setattr__(m, "__pydantic_extra__", _extra)
-            object.__setattr__(m, "__pydantic_fields_set__", _fields_set)
-
-        return m
+        return _construct_model(__cls, values, _fields_set)
 
     if not TYPE_CHECKING:
         # type checkers incorrectly complain about this assignment
@@ -499,6 +449,220 @@ def _construct_field(value: object, field: FieldInfo, key: str) -> object:
     return construct_type(value=value, type_=type_, metadata=getattr(field, "metadata", None))
 
 
+_object_setattr = object.__setattr__
+
+_BASE_MODEL_CONSTRUCT: object = getattr(BaseModel.construct, "__func__", None)
+
+
+def _construct_model(cls: Type[ModelT], values: Mapping[str, object], _fields_set: set[str] | None = None) -> ModelT:
+    """Implementation of `BaseModel.construct()` that takes its values as a mapping.
+
+    Taking a mapping instead of keyword arguments avoids copying each value dict, which
+    matters when constructing many models at once, like the elements of a long list.
+    """
+    plan = _CONSTRUCT_PLANS.get(cls) or _get_construct_plan(cls)
+    if plan.simple_field_names is not None and _fields_set is None and not PYDANTIC_V1:
+        return _construct_simple_model(cls, values, plan.simple_field_names)
+
+    m = cls.__new__(cls)
+    fields_values: dict[str, object] = {}
+
+    if _fields_set is None:
+        _fields_set = set()
+
+    for name, key, fallback_key, passthrough, field in plan.fields:
+        if key not in values:
+            if fallback_key is None or fallback_key not in values:
+                fields_values[name] = field_get_default(field)
+                continue
+            key = fallback_key
+
+        value = values[key]
+        if passthrough and value is not None:
+            fields_values[name] = value
+        else:
+            fields_values[name] = _construct_field(value=value, field=field, key=key)
+        _fields_set.add(name)
+
+    model_fields = plan.model_fields
+    extra_field_type = plan.extra_field_type
+
+    _extra = {}
+    for key, value in values.items():
+        if key not in model_fields:
+            parsed = construct_type(value=value, type_=extra_field_type) if extra_field_type is not None else value
+
+            if PYDANTIC_V1:
+                _fields_set.add(key)
+                fields_values[key] = parsed
+            else:
+                _extra[key] = parsed
+
+    _object_setattr(m, "__dict__", fields_values)
+
+    if PYDANTIC_V1:
+        # init_private_attributes() does not exist in v2
+        m._init_private_attributes()  # type: ignore
+
+        # copied from Pydantic v1's `construct()` method
+        _object_setattr(m, "__fields_set__", _fields_set)
+    else:
+        # these properties are copied from Pydantic's `model_construct()` method
+        _object_setattr(m, "__pydantic_private__", None)
+        _object_setattr(m, "__pydantic_extra__", _extra)
+        _object_setattr(m, "__pydantic_fields_set__", _fields_set)
+
+    return m
+
+
+def _construct_simple_model(cls: Type[ModelT], values: Mapping[str, object], field_names: tuple[str, ...]) -> ModelT:
+    """Fast path of `_construct_model()` for a model whose construction is only copying.
+
+    Equivalent to the general path for models where every field and extra is a passthrough
+    type, no field has an alias, and every field's default is `None`. Small models like
+    this are often returned in long lists, so the per-model overhead adds up.
+    """
+    extra = dict(values)
+    fields_values: dict[str, object] = {}
+    fields_set: set[str] = set()
+    for name in field_names:
+        if name in extra:
+            fields_values[name] = extra.pop(name)
+            fields_set.add(name)
+        else:
+            fields_values[name] = None
+
+    m = cls.__new__(cls)
+    _object_setattr(m, "__dict__", fields_values)
+    _object_setattr(m, "__pydantic_private__", None)
+    _object_setattr(m, "__pydantic_extra__", extra)
+    _object_setattr(m, "__pydantic_fields_set__", fields_set)
+    return m
+
+
+class _ConstructPlan:
+    """Per-model-class details for `BaseModel.construct()`, computed once and cached."""
+
+    def __init__(self, cls: type[pydantic.BaseModel]) -> None:
+        config = get_model_config(cls)
+        populate_by_name = (
+            config.allow_population_by_field_name
+            if isinstance(config, _ConfigProtocol)
+            else config.get("populate_by_name")
+        )
+
+        self.model_fields = get_model_fields(cls)
+
+        # (name, key, fallback_key, passthrough, field)
+        self.fields: list[tuple[str, str, str | None, bool, FieldInfo]] = []
+        for name, field in self.model_fields.items():
+            alias = field.alias
+            if alias is None:
+                key, fallback_key = name, None
+            else:
+                key, fallback_key = alias, (name if populate_by_name else None)
+
+            field_type = cast(object, field_outer_type(field))
+
+            metadata: object = getattr(field, "metadata", None)
+            passthrough = not metadata and _is_passthrough_type(field_type)
+            self.fields.append((name, key, fallback_key, passthrough, field))
+
+        extra_field_type = _get_extra_fields_type(cls)
+        if extra_field_type is not None and _is_passthrough_type(extra_field_type):
+            extra_field_type = None
+        self.extra_field_type = extra_field_type
+
+        # set when `_construct_simple_model()` gives the same result as the general path
+        self.simple_field_names: tuple[str, ...] | None = None
+        if (
+            extra_field_type is None
+            and not populate_by_name
+            and all(
+                passthrough and key == name and _field_default_is_none(field)
+                for name, key, _, passthrough, field in self.fields
+            )
+        ):
+            self.simple_field_names = tuple(self.model_fields)
+
+
+def _has_default_construct(cls: type[BaseModel]) -> bool:
+    """Whether `cls.construct()` is `BaseModel.construct()` rather than a subclass override."""
+    return getattr(cls.construct, "__func__", None) is _BASE_MODEL_CONSTRUCT
+
+
+def _field_default_is_none(field: FieldInfo) -> bool:
+    if getattr(field, "default_factory", None) is not None:
+        return False
+    return field_get_default(field) is None
+
+
+# A plain dict rather than a `WeakKeyDictionary`, whose lookups are much slower. Model
+# classes are almost always defined at module level and live as long as the process.
+_CONSTRUCT_PLANS: dict[type, _ConstructPlan] = {}
+
+
+def _get_construct_plan(cls: type[pydantic.BaseModel]) -> _ConstructPlan:
+    # keyed by the exact class, so a subclass never reuses its parent's plan
+    plan = _CONSTRUCT_PLANS.get(cls)
+    if plan is None:
+        plan = _ConstructPlan(cls)
+        _CONSTRUCT_PLANS[cls] = plan
+    return plan
+
+
+_PASSTHROUGH_SCALAR_TYPES: frozenset[object] = frozenset({object, Any, str, int, bool, bytes, type(None), None})
+
+
+def _is_passthrough_type(type_: object) -> bool:
+    """Whether `construct_type()` can only ever return a value of this type unchanged.
+
+    Values of these types never need models, dates, or other objects built from them, so
+    construction can skip them entirely. Containers of floats count too: coercing each
+    integer element of a large list (like an embedding vector) to `float` costs more than
+    the rest of construction combined, so loose construction leaves container elements as
+    they were decoded. Scalar `float` values are still coerced.
+    """
+    try:
+        return _is_passthrough_type_cached(type_)
+    except TypeError:
+        # unhashable type annotation
+        return False
+
+
+@lru_cache(maxsize=None)
+def _is_passthrough_type_cached(type_: object) -> bool:
+    if is_type_alias_type(type_):
+        return _is_passthrough_type(type_.__value__)
+
+    if type_ in _PASSTHROUGH_SCALAR_TYPES:
+        return True
+
+    type_ = cast(type, type_)
+    origin = get_origin(type_)
+    if origin is None:
+        return False
+
+    if is_literal_type(type_):
+        return True
+
+    args = get_args(type_)
+    if is_union(origin):
+        return all(_is_passthrough_type(arg) for arg in args)
+
+    if origin is list or origin is set or origin is frozenset:
+        return len(args) == 1 and _is_passthrough_item_type(args[0])
+
+    if origin is dict:
+        return len(args) == 2 and _is_passthrough_item_type(args[1])
+
+    return False
+
+
+def _is_passthrough_item_type(type_: object) -> bool:
+    return type_ is float or _is_passthrough_type(type_)
+
+
 def _get_extra_fields_type(cls: type[pydantic.BaseModel]) -> type | None:
     if PYDANTIC_V1:
         # TODO
@@ -599,6 +763,20 @@ def construct_type(*, value: object, type_: object, metadata: Optional[List[Any]
     args = get_args(type_)
 
     if is_union(origin):
+        # fast paths that avoid running full validation over large values, e.g. a long
+        # `Optional[List[Model]]`
+        if value is None and type(None) in args:
+            return None
+
+        if _is_passthrough_type(original_type or type_):
+            return value
+
+        if len(args) == 2 and type(None) in args and not meta:
+            # `Optional[T]` with a non-null value: construct `T` the same way a
+            # non-optional field would be
+            inner_type = args[0] if args[1] is type(None) else args[1]
+            return construct_type(value=value, type_=inner_type)
+
         try:
             return validate_type(type_=cast("type[object]", original_type or type_), value=value)
         except Exception:
@@ -640,6 +818,9 @@ def construct_type(*, value: object, type_: object, metadata: Optional[List[Any]
             return value
 
         _, items_type = get_args(type_)  # Dict[_, items_type]
+        if _is_passthrough_item_type(items_type):
+            return value
+
         return {key: construct_type(value=item, type_=items_type) for key, item in value.items()}
 
     if (
@@ -661,6 +842,18 @@ def construct_type(*, value: object, type_: object, metadata: Optional[List[Any]
             return value
 
         inner_type = args[0]  # List[inner_type]
+        if _is_passthrough_item_type(inner_type):
+            return value
+
+        if inspect.isclass(inner_type) and issubclass(inner_type, BaseModel) and _has_default_construct(inner_type):
+            # skip `construct()`'s keyword argument copy and per-element type checks
+            return [
+                _construct_model(inner_type, cast("Mapping[str, object]", entry))
+                if type(entry) is dict or is_mapping(entry)
+                else entry
+                for entry in value
+            ]
+
         return [construct_type(value=entry, type_=inner_type) for entry in value]
 
     if origin == float:
