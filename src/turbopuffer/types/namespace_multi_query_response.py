@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 
 from .row import Row
 from .._models import BaseModel
+from ..lib.rows import RowsResponse
 from .query_billing import QueryBilling
 from .aggregation_group import AggregationGroup
 from .query_performance import QueryPerformance
@@ -11,7 +12,7 @@ from .query_performance import QueryPerformance
 __all__ = ["NamespaceMultiQueryResponse", "Result"]
 
 
-class Result(BaseModel):
+class Result(RowsResponse):
     """The result of a query, or of one subquery of a multi-query.
 
     With `aggregate_by`, `aggregations` maps each aggregation's label to its value. With `group_by` as well, `aggregation_groups` holds one object per group instead, with its group key and the value of each aggregation.
