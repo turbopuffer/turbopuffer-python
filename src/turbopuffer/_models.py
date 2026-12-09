@@ -540,6 +540,81 @@ def _construct_simple_model(cls: Type[ModelT], values: Mapping[str, object], fie
     return m
 
 
+_SIMPLE_LIST_VALIDATORS: dict[type, object] = {}
+
+
+def _get_simple_list_validator(cls: type[BaseModel]) -> object:
+    """A pydantic-core validator that builds a list of `cls` models without validating them.
+
+    Returns `None` if `cls` can't use one. Only for models that `_construct_simple_model()`
+    handles, where construction just copies values: the validator declares every field and
+    extra as `Any`, so values pass through unchanged, as they would in `construct()`. Built in
+    Rust, a long list of small models, like a query's rows, takes much less time than with a
+    Python loop, where the per-model overhead dominates.
+
+    Unlike `construct()`, and like validation, the models' `model_fields_set` includes their
+    extra fields.
+    """
+    validator = _SIMPLE_LIST_VALIDATORS.get(cls, _MISSING)
+    if validator is _MISSING:
+        validator = _build_simple_list_validator(cls)
+        _SIMPLE_LIST_VALIDATORS[cls] = validator
+    return validator
+
+
+_MISSING = object()
+
+
+def _build_simple_list_validator(cls: type[BaseModel]) -> object:
+    if PYDANTIC_V1 or cast(object, core_schema) is None:
+        return None
+
+    field_names = _get_construct_plan(cls).simple_field_names
+    if field_names is None or cls.__private_attributes__:
+        return None
+
+    try:
+        from pydantic_core import SchemaValidator
+
+        fields = {
+            name: core_schema.model_field(core_schema.with_default_schema(core_schema.any_schema(), default=None))
+            for name in field_names
+        }
+        model_fields_schema = core_schema.model_fields_schema(
+            fields, extras_schema=core_schema.any_schema(), extra_behavior="allow"
+        )
+        schema = core_schema.list_schema(core_schema.model_schema(cls, model_fields_schema, extra_behavior="allow"))
+
+        # pydantic-core swaps a model schema for the model's own validator, which validates
+        # every field, if the model is complete when the schema is built
+        cls_dict = cast("dict[str, object]", cls.__dict__)
+        complete = cls_dict.get("__pydantic_complete__", _MISSING)
+        type.__setattr__(cls, "__pydantic_complete__", False)
+        try:
+            validator = SchemaValidator(schema)
+        finally:
+            if complete is _MISSING:
+                type.__delattr__(cls, "__pydantic_complete__")
+            else:
+                type.__setattr__(cls, "__pydantic_complete__", complete)
+
+        # make sure the validator passes values through instead of validating them, in case
+        # pydantic-core stops honoring the above
+        sentinel = object()
+        built = validator.validate_python([{**{name: sentinel for name in field_names}, "__extra__": sentinel}])
+        m = built[0]
+        if (
+            type(m) is not cls
+            or any(m.__dict__.get(name) is not sentinel for name in field_names)
+            or (m.__pydantic_extra__ or {}).get("__extra__") is not sentinel
+        ):
+            return None
+        return validator
+    except Exception:
+        # a pydantic-core version without some part of this schema
+        return None
+
+
 class _ConstructPlan:
     """Per-model-class details for `BaseModel.construct()`, computed once and cached."""
 
@@ -846,6 +921,14 @@ def construct_type(*, value: object, type_: object, metadata: Optional[List[Any]
             return value
 
         if inspect.isclass(inner_type) and issubclass(inner_type, BaseModel) and _has_default_construct(inner_type):
+            validator = _get_simple_list_validator(inner_type)
+            if validator is not None:
+                try:
+                    return cast(Any, validator).validate_python(value)
+                except pydantic.ValidationError:
+                    # e.g. an element that's neither a mapping nor a model
+                    pass
+
             # skip `construct()`'s keyword argument copy and per-element type checks
             return [
                 _construct_model(inner_type, cast("Mapping[str, object]", entry))

@@ -10,7 +10,13 @@ from pydantic import Field
 
 from turbopuffer._utils import PropertyInfo
 from turbopuffer._compat import PYDANTIC_V1, parse_obj, model_dump, model_json
-from turbopuffer._models import DISCRIMINATOR_CACHE, BaseModel, EagerIterable, construct_type
+from turbopuffer._models import (
+    DISCRIMINATOR_CACHE,
+    BaseModel,
+    EagerIterable,
+    construct_type,
+    _get_simple_list_validator,  # pyright: ignore[reportPrivateUsage]
+)
 
 
 class BasicModel(BaseModel):
@@ -1117,3 +1123,51 @@ def test_list_of_models_respects_construct_override() -> None:
     m = Model.construct(items=[{"id": 1}, {"id": 2}])
     assert m.items is not None
     assert [item.id for item in m.items] == [10, 20]
+
+
+def test_list_of_simple_models_passes_values_through() -> None:
+    class Item(BaseModel):
+        id: Union[str, int]
+        vector: Optional[List[float]] = None
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    if not PYDANTIC_V1:
+        # validating completes \`Item\`'s schema, as any first use does
+        Item.model_validate({"id": 1})
+        assert _get_simple_list_validator(Item) is not None
+
+    vector = [1, 2]
+    wrong_type = object()
+    m = Model.construct(items=[{"id": 1, "vector": vector, "$dist": 0.5}, {"id": wrong_type}, Item.construct(id=3)])
+    assert m.items is not None
+    assert [type(item) for item in m.items] == [Item, Item, Item]
+    assert m.items[0].vector is vector
+    assert m.items[0].to_dict() == {"id": 1, "vector": [1, 2], "$dist": 0.5}
+    assert cast(object, m.items[1].id) is wrong_type
+    assert m.items[1].vector is None
+    assert m.items[2].id == 3
+    extras: Dict[str, Any] = {"$dist": 0.5}
+    assert m.items[0] == Item.construct(id=1, vector=[1, 2], **extras)
+    if not PYDANTIC_V1:
+        # like validation, unlike \`construct()\`
+        assert m.items[0].model_fields_set == {"id", "vector", "$dist"}
+        assert m.items[1].model_fields_set == {"id"}
+
+        # validating the model directly still validates its fields
+        assert Item.model_validate({"id": 1, "vector": [1, 2]}).vector == [1.0, 2.0]
+
+
+def test_list_of_simple_models_with_invalid_elements() -> None:
+    class Item(BaseModel):
+        id: int
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    m = Model.construct(items=[{"id": 1}, "not a model", 2])
+    assert m.items is not None
+    assert isinstance(m.items[0], Item)
+    assert m.items[0].id == 1
+    assert cast(List[object], m.items)[1:] == ["not a model", 2]
