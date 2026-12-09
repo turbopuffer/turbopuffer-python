@@ -1,5 +1,17 @@
 # Changelog
 
+## [3.2.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.1.0...v3.2.0) (2026-12-09)
+
+
+### Features
+
+* add `raw_rows` to query responses and build `rows` lazily ([dc09a39](https://github.com/turbopuffer/turbopuffer-python/commit/dc09a39170f0100ce2e30ac735caed7f94d38529))
+
+
+### Performance Improvements
+
+* construct response models without validating optional lists ([dc09a39](https://github.com/turbopuffer/turbopuffer-python/commit/dc09a39170f0100ce2e30ac735caed7f94d38529))
+
 ## [3.1.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.0.0...v3.1.0) (2026-10-28)
 
 
