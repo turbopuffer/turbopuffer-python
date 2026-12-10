@@ -11,6 +11,7 @@ from typing_extensions import override
 
 import httpx2
 import pytest
+from httpx2_respx import Route, MockRouter
 
 from turbopuffer import (
     Turbopuffer,
@@ -21,7 +22,6 @@ from turbopuffer import (
     APIConnectionError,
     DefaultAsyncHttpxClient,
 )
-from tests.respx2 import Route, MockRouter
 from tests.conftest import api_key, base_url
 from turbopuffer.lib import telemetry, respond_async
 from turbopuffer._observer import Timings

@@ -73,6 +73,7 @@ dev = [
     "rich>=13.7.1",
     "pytest-xdist>=3.6.1",
     "numpy",
+    "httpx2-respx>=1.2.1",
 ]
 pydantic-v1 = [
     "pydantic>=1.9.0,<2",
@@ -137,7 +138,6 @@ typeCheckingMode = "strict"
 pythonVersion = "3.11"
 
 exclude = [
-    "tests/respx2",
     # Generated against `client.namespaces`, which `client.namespace(...)` replaces.
     "tests/api_resources/test_namespaces.py",
     "_dev",
@@ -206,12 +206,7 @@ ignore_errors = true
 ignore_missing_imports = true
 
 
-[[tool.mypy.overrides]]
-module = "tests.respx2.*"
-ignore_errors = true
-
 [tool.ruff]
-extend-exclude = ["tests/respx2"]
 line-length = 120
 output-format = "grouped"
 target-version = "py311"

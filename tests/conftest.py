@@ -16,8 +16,6 @@ from turbopuffer._utils import is_dict
 if TYPE_CHECKING:
     from _pytest.fixtures import FixtureRequest  # pyright: ignore[reportPrivateImportUsage]
 
-pytest_plugins = ["tests.respx2.plugin"]
-
 pytest.register_assert_rewrite("tests.utils")
 
 logging.getLogger("turbopuffer").setLevel(logging.DEBUG)

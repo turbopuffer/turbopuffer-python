@@ -8,9 +8,9 @@ from typing_extensions import assert_type
 
 import httpx2
 import pytest
+from httpx2_respx import MockRouter
 
 from turbopuffer import Turbopuffer, AsyncTurbopuffer
-from tests.respx2 import MockRouter
 from turbopuffer.types import Row, NamespaceQueryResponse
 from turbopuffer._models import construct_type
 from turbopuffer.types.row import RowDict

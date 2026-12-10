@@ -5,9 +5,9 @@ import json
 
 import httpx2
 import pytest
+from httpx2_respx import MockRouter
 
 from turbopuffer import Turbopuffer, AsyncTurbopuffer
-from tests.respx2 import MockRouter
 
 base_url = os.environ.get("TEST_API_BASE_URL", "http://127.0.0.1:4010")
 api_key = "tpuf_A1..."

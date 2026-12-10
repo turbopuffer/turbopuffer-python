@@ -31,9 +31,12 @@ h11==0.16.0 ; sys_platform != 'emscripten'
 httpcore2==2.16.0 ; sys_platform != 'emscripten'
     # via httpx2
 httpx2==2.16.0
-    # via turbopuffer
+    # via
+    #   httpx2-respx
+    #   turbopuffer
 httpx2-jsfetch==1.0 ; python_full_version >= '3.12' and sys_platform == 'emscripten'
     # via httpx2
+httpx2-respx==1.2.1
 idna==3.20
     # via
     #   anyio

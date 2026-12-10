@@ -1,8 +1,8 @@
 import httpx2
 import pytest
+import httpx2_respx as respx
 
 import turbopuffer
-from tests import respx2 as respx
 from turbopuffer import Turbopuffer, AsyncTurbopuffer
 from tests.conftest import api_key, base_url
 from turbopuffer.lib import respond_async

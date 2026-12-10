@@ -18,13 +18,13 @@ from typing_extensions import Literal, AsyncIterator, override
 import httpx2
 import pytest
 from pydantic import ValidationError
+from httpx2_respx import MockRouter
 
 from turbopuffer import (
     Turbopuffer,
     AsyncTurbopuffer as AsyncTurbopufferStd,
     APIResponseValidationError,
 )
-from tests.respx2 import MockRouter
 from turbopuffer._types import Omit
 from turbopuffer._utils import asyncify
 from turbopuffer._models import BaseModel, FinalRequestOptions
