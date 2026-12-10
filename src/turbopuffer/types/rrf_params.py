@@ -5,11 +5,22 @@ from __future__ import annotations
 from typing import Iterable
 from typing_extensions import TypedDict
 
+from .._types import SequenceNotStr
+
 __all__ = ["RrfParams"]
 
 
 class RrfParams(TypedDict, total=False):
     """Configuration options for RRF."""
+
+    merge_by: SequenceNotStr[str]
+    """Attributes to fuse rows by instead of document `id`.
+
+    Every subquery must include these attributes in `include_attributes`. Each
+    subquery contributes at most once per merge key, keeping the row with the
+    highest single-subquery RRF contribution. Rows with a `null` value for any
+    `merge_by` attribute fall back to merging by their own `id`.
+    """
 
     rank_constant: int
     """RRF rank constant (`k`). Must be greater than zero. Defaults to `60`."""
