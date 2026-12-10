@@ -2,7 +2,7 @@ import json
 from typing import TYPE_CHECKING, Any, Dict, List, Union, Iterable, Optional, cast
 from datetime import datetime, timezone
 from collections import deque
-from typing_extensions import Literal, Annotated, TypedDict, TypeAliasType
+from typing_extensions import Literal, Annotated, TypedDict, TypeAliasType, override
 
 import pytest
 import pydantic
@@ -10,7 +10,13 @@ from pydantic import Field
 
 from turbopuffer._utils import PropertyInfo
 from turbopuffer._compat import PYDANTIC_V1, parse_obj, model_dump, model_json
-from turbopuffer._models import DISCRIMINATOR_CACHE, BaseModel, EagerIterable, construct_type
+from turbopuffer._models import (
+    DISCRIMINATOR_CACHE,
+    BaseModel,
+    EagerIterable,
+    construct_type,
+    _get_simple_list_validator,  # pyright: ignore[reportPrivateUsage]
+)
 
 
 class BasicModel(BaseModel):
@@ -1015,3 +1021,153 @@ def test_iterable_construction_str_falls_back_to_list() -> None:
     # falls back to list of chars rather than calling str(["h", "e", "l", "l", "o"])
     assert m.data["items"] == ["h", "e", "l", "l", "o"]
     assert m.model_dump()["data"]["items"] == ["h", "e", "l", "l", "o"]
+
+
+def test_optional_list_of_models_is_constructed_not_validated() -> None:
+    class Item(BaseModel):
+        id: Union[str, int]
+        score: float
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    # `score` has the wrong type, so validating the list would fail and fall back
+    m = Model.construct(items=[{"id": 1, "score": "high", "extra": True}, {"id": "b", "score": 2}])
+    assert m.items is not None
+    assert [type(item) for item in m.items] == [Item, Item]
+    assert cast(object, m.items[0].score) == "high"
+    assert m.items[1].score == 2.0
+    assert isinstance(m.items[1].score, float)
+    if not PYDANTIC_V1:
+        assert m.items[0].model_extra == {"extra": True}
+
+    assert Model.construct(items=None).items is None
+
+
+def test_optional_non_model_values_are_still_constructed() -> None:
+    class Model(BaseModel):
+        created_at: Optional[datetime] = None
+        ratio: Optional[float] = None
+
+    m = Model.construct(created_at="2024-01-01T00:00:00Z", ratio=1)
+    assert m.created_at == datetime(2024, 1, 1, tzinfo=timezone.utc)
+    assert m.ratio == 1.0
+    assert isinstance(m.ratio, float)
+
+
+def test_passthrough_values_are_not_copied() -> None:
+    class Model(BaseModel):
+        id: Union[str, int]
+        vector: Optional[Union[List[float], str]] = None
+        tags: List[str]
+        attrs: Dict[str, object]
+
+    vector = [0.1, 0.2, 0.3]
+    tags = ["a", "b"]
+    attrs = {"x": [1, 2]}
+    m = Model.construct(id=1, vector=vector, tags=tags, attrs=attrs)
+    assert m.id == 1
+    assert m.vector is vector
+    assert m.tags is tags
+    assert m.attrs is attrs
+
+
+def test_simple_model_construction_matches_general_path() -> None:
+    class Simple(BaseModel):
+        id: Union[str, int]
+        vector: Optional[List[float]] = None
+
+    class WithAlias(BaseModel):
+        id: Union[str, int]
+        vector: Optional[List[float]] = Field(default=None, alias="vec")
+
+    simple = Simple.construct(id=1, extra="x")
+    assert simple.id == 1
+    assert simple.vector is None
+    assert simple.model_fields_set == ({"id", "extra"} if PYDANTIC_V1 else {"id"})
+    assert simple.to_dict() == {"id": 1, "extra": "x"}
+
+    simple = Simple.construct(id=1, vector=None)
+    assert simple.model_fields_set == {"id", "vector"}
+
+    aliased = WithAlias.construct(id=1, vec=[0.5], extra="x")
+    assert aliased.vector == [0.5]
+    assert aliased.to_dict() == {"id": 1, "vec": [0.5], "extra": "x"}
+
+
+def test_construct_plan_is_per_class() -> None:
+    class Parent(BaseModel):
+        id: int
+
+    class Child(Parent):
+        created_at: datetime
+
+    assert Parent.construct(id=1).id == 1
+    child = Child.construct(id=1, created_at="2024-01-01T00:00:00Z")
+    assert child.created_at == datetime(2024, 1, 1, tzinfo=timezone.utc)
+
+
+def test_list_of_models_respects_construct_override() -> None:
+    class Item(BaseModel):
+        id: int
+
+        @classmethod
+        @override
+        def construct(cls, _fields_set: Optional[set[str]] = None, **values: Any) -> "Item":  # type: ignore[override]
+            values["id"] = values["id"] * 10
+            return super().construct(_fields_set, **values)
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    m = Model.construct(items=[{"id": 1}, {"id": 2}])
+    assert m.items is not None
+    assert [item.id for item in m.items] == [10, 20]
+
+
+def test_list_of_simple_models_passes_values_through() -> None:
+    class Item(BaseModel):
+        id: Union[str, int]
+        vector: Optional[List[float]] = None
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    if not PYDANTIC_V1:
+        # validating completes \`Item\`'s schema, as any first use does
+        Item.model_validate({"id": 1})
+        assert _get_simple_list_validator(Item) is not None
+
+    vector = [1, 2]
+    wrong_type = object()
+    m = Model.construct(items=[{"id": 1, "vector": vector, "$dist": 0.5}, {"id": wrong_type}, Item.construct(id=3)])
+    assert m.items is not None
+    assert [type(item) for item in m.items] == [Item, Item, Item]
+    assert m.items[0].vector is vector
+    assert m.items[0].to_dict() == {"id": 1, "vector": [1, 2], "$dist": 0.5}
+    assert cast(object, m.items[1].id) is wrong_type
+    assert m.items[1].vector is None
+    assert m.items[2].id == 3
+    extras: Dict[str, Any] = {"$dist": 0.5}
+    assert m.items[0] == Item.construct(id=1, vector=[1, 2], **extras)
+    if not PYDANTIC_V1:
+        # like validation, unlike \`construct()\`
+        assert m.items[0].model_fields_set == {"id", "vector", "$dist"}
+        assert m.items[1].model_fields_set == {"id"}
+
+        # validating the model directly still validates its fields
+        assert Item.model_validate({"id": 1, "vector": [1, 2]}).vector == [1.0, 2.0]
+
+
+def test_list_of_simple_models_with_invalid_elements() -> None:
+    class Item(BaseModel):
+        id: int
+
+    class Model(BaseModel):
+        items: Optional[List[Item]] = None
+
+    m = Model.construct(items=[{"id": 1}, "not a model", 2])
+    assert m.items is not None
+    assert isinstance(m.items[0], Item)
+    assert m.items[0].id == 1
+    assert cast(List[object], m.items)[1:] == ["not a model", 2]

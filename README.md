@@ -322,7 +322,7 @@ from turbopuffer import Turbopuffer
 
 # Configure the default for all requests:
 client = Turbopuffer(
-    # default is 2
+    # default is 4
     max_retries=0,
 )
 
@@ -530,6 +530,19 @@ client = Turbopuffer(
 An explicit `telemetry=False` disables telemetry even when the environment variable is set.
 
 When enabled, timings for completed requests are attached to subsequent requests in the `X-turbopuffer-Client-Telemetry` header, so no additional requests are made. Each record contains the request's method and path with the namespace name removed, its status code, retry count, whether it reused an existing connection, and client-side durations (serialization, compression, waiting for a free connection, connecting, sending, waiting for the response, reading the response body, and deserialization). Request and response bodies and API keys are never included. turbopuffer may ask the client to record only a sample of requests.
+
+### Query rows as dictionaries
+
+A query response's `rows` holds a `Row` model for each document, built the first time `rows` is accessed. For large result sets, building the models can take several times longer than decoding the response. If plain dictionaries are enough, read `raw_rows` instead, which returns the documents as decoded from the response body and skips building models entirely:
+
+```py
+result = ns.query(rank_by=("vector", "ANN", [0.1, 0.2]), top_k=5000)
+
+for row in result.raw_rows or []:
+    print(row["id"], row["$dist"])
+```
+
+Treat the dictionaries as read-only, since `rows` is built from them if it's accessed later.
 
 ## Versioning
 
