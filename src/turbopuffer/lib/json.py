@@ -12,12 +12,15 @@ def _serialize_pydantic(obj: Any) -> Any:
 
 
 try:
-    import orjson
+    # meteorjson is Trail of Bits' API-compatible fork of orjson, which has
+    # unpatched vulnerabilities in its deserialization key cache. It's ~2-12x
+    # faster than the stdlib json module for typical turbopuffer payloads.
+    import meteorjson
 
-    loads = orjson.loads
+    loads = meteorjson.loads
 
     def dumps(obj: Any) -> bytes:
-        return orjson.dumps(obj, default=_serialize_pydantic)
+        return meteorjson.dumps(obj, default=_serialize_pydantic)
 
 except ImportError:
     import json
