@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.2](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.1...v3.2.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* switch from orjson to meteorjson, a security patched fork of orjson ([#301](https://github.com/turbopuffer/turbopuffer-python/issues/301)) ([f9e67bc](https://github.com/turbopuffer/turbopuffer-python/commit/f9e67bcab401df5c35365632bc92206b3a2d40bc))
+
 ## [3.2.1](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.0...v3.2.1) (2026-12-10)
 
 
