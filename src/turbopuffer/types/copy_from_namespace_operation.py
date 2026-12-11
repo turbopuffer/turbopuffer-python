@@ -25,6 +25,9 @@ class Running(BaseModel):
     May be absent, and its format may change.
     """
 
+    progress_percent: Optional[int] = None
+    """Percentage of work completed. May be absent."""
+
 
 class Finished(BaseModel):
     """The copy has finished, successfully or not."""
