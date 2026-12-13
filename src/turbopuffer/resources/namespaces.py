@@ -7,6 +7,11 @@ from typing import Any, Dict, Iterable, Optional, cast
 import httpx2
 
 from ..types import (
+    Filter,
+    RankBy,
+    GroupBy,
+    RerankBy,
+    AggregateBy,
     DistanceMetric,
     VectorEncoding,
     RerankModelParams,
@@ -34,7 +39,6 @@ from .._response import (
     async_to_streamed_response_wrapper,
 )
 from .._base_client import make_request_options
-from ..types.custom import Filter, RankBy, GroupBy, RerankBy, AggregateBy
 from ..types.id_param import IDParam
 from ..types.row_param import RowParam
 from ..types.columns_param import ColumnsParam
