@@ -34,7 +34,6 @@ from .._response import (
     async_to_streamed_response_wrapper,
 )
 from .._base_client import make_request_options
-from ..types.custom import Filter, RankBy, GroupBy, RerankBy, AggregateBy
 from ..types.id_param import IDParam
 from ..types.row_param import RowParam
 from ..types.columns_param import ColumnsParam
@@ -63,6 +62,11 @@ from ..types.namespace_hint_cache_warm_response import NamespaceHintCacheWarmRes
 from ..types.namespace_start_copy_from_response import NamespaceStartCopyFromResponse
 
 __all__ = ["NamespacesResource", "AsyncNamespacesResource"]
+
+# Custom (non-generated) imports. Kept below `__all__` rather than in the
+# import block above so that generator changes to imports never conflict with
+# this line when custom code is merged.
+from ..types.custom import Filter, RankBy, GroupBy, RerankBy, AggregateBy
 
 
 class NamespacesResource(SyncAPIResource):
