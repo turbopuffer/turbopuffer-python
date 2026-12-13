@@ -1,6 +1,6 @@
 # File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
-from typing import Union, Optional
+from typing import Dict, Union, Optional
 from datetime import datetime
 from typing_extensions import Literal, Annotated, TypeAlias
 
@@ -23,6 +23,16 @@ class Running(BaseModel):
     """A freeform description of the operation's progress.
 
     May be absent, and its format may change.
+    """
+
+    progress_percent: Optional[int] = None
+    """Percentage of work completed. May be absent."""
+
+    progress_stages: Optional[Dict[str, int]] = None
+    """Maps each stage name to its percentage of work completed.
+
+    The server emits stages in execution order. Some JSON clients may not preserve
+    this order. May be present without progress_percent.
     """
 
 
