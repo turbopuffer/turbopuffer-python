@@ -7,11 +7,6 @@ from typing import Any, Dict, Iterable, Optional, cast
 import httpx2
 
 from ..types import (
-    Filter,
-    RankBy,
-    GroupBy,
-    RerankBy,
-    AggregateBy,
     DistanceMetric,
     VectorEncoding,
     RerankModelParams,
@@ -67,6 +62,11 @@ from ..types.namespace_hint_cache_warm_response import NamespaceHintCacheWarmRes
 from ..types.namespace_start_copy_from_response import NamespaceStartCopyFromResponse
 
 __all__ = ["NamespacesResource", "AsyncNamespacesResource"]
+
+# Custom (non-generated) imports. Kept below `__all__` rather than in the
+# import block above so that generator changes to imports never conflict with
+# this line when custom code is merged.
+from ..types.custom import Filter, RankBy, GroupBy, RerankBy, AggregateBy
 
 
 class NamespacesResource(SyncAPIResource):
