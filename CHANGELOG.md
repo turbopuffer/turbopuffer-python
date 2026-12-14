@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.3...v3.3.0) (2026-12-14)
+
+
+### Features
+
+* spec: add last_write_at, defaults, and the delete 404 ([ca5cff2](https://github.com/turbopuffer/turbopuffer-python/commit/ca5cff2fcf958d3c7e2e87d48507016db4dbd5dd))
+
 ## [3.2.3](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.2...v3.2.3) (2026-12-13)
 
 
