@@ -94,7 +94,13 @@ class NamespaceMetadata(BaseModel):
     """The schema of the namespace."""
 
     updated_at: datetime
-    """The timestamp when the namespace was last modified by a write operation."""
+    """
+    The timestamp of the last write or schema change to the namespace, whichever is
+    later.
+    """
+
+    last_write_at: Optional[datetime] = None
+    """The timestamp of the last write to the namespace."""
 
     pinning: Optional[Pinning] = None
     """
