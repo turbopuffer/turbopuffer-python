@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.3](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.2...v3.2.3) (2026-12-13)
+
+
+### Chores
+
+* avoid import conflicts when generating paginated namespace methods ([#304](https://github.com/turbopuffer/turbopuffer-python/issues/304)) ([22424a1](https://github.com/turbopuffer/turbopuffer-python/commit/22424a145970a66e4a2eca2e56c5b0f089c3ba22))
+
 ## [3.2.2](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.1...v3.2.2) (2026-12-10)
 
 
