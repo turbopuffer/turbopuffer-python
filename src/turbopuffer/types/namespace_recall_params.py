@@ -20,7 +20,10 @@ class NamespaceRecallParams(TypedDict, total=False):
     """
 
     num: int
-    """The number of searches to run."""
+    """The number of searches to run.
+
+    Ignored when `rank_by` is set, which runs one search.
+    """
 
     rank_by: object
     """The ranking function to evaluate recall for.

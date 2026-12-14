@@ -629,7 +629,8 @@ class NamespacesResource(SyncAPIResource):
           include_ground_truth: Include ground truth data (query vectors and true nearest neighbors) in the
               response.
 
-          num: The number of searches to run.
+          num: The number of searches to run. Ignored when `rank_by` is set, which runs one
+              search.
 
           rank_by: The ranking function to evaluate recall for. If provided, `num` must be either
               null or 1.
@@ -1556,7 +1557,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
           include_ground_truth: Include ground truth data (query vectors and true nearest neighbors) in the
               response.
 
-          num: The number of searches to run.
+          num: The number of searches to run. Ignored when `rank_by` is set, which runs one
+              search.
 
           rank_by: The ranking function to evaluate recall for. If provided, `num` must be either
               null or 1.
