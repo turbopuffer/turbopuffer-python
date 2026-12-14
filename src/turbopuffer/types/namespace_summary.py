@@ -9,4 +9,4 @@ class NamespaceSummary(BaseModel):
     """A summary of a namespace."""
 
     id: str
-    """The namespace ID."""
+    """The name of the namespace."""

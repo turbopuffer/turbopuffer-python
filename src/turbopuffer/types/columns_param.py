@@ -26,4 +26,4 @@ class ColumnsParam(  # type: ignore[call-arg]
     """The IDs of the documents."""
 
     vector: Union[SequenceNotStr[VectorParam], VectorParam]
-    """The vector embeddings of the documents."""
+    """The vector embeddings of the documents, one per document."""
