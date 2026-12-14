@@ -1255,7 +1255,7 @@ wheels = [
 
 [[package]]
 name = "turbopuffer"
-version = "3.2.3"
+version = "3.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
