@@ -22,7 +22,8 @@ class NamespaceRecallParams(TypedDict, total=False):
     num: int
     """The number of searches to run.
 
-    Ignored when `rank_by` is set, which runs one search.
+    Defaults to 25 when `rank_by` is omitted. When `rank_by` is set, omit `num` or
+    set it to 1.
     """
 
     rank_by: object
