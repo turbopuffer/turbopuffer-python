@@ -24,8 +24,16 @@ class NamespaceQueryResponse(BaseModel):
     """The performance information for a query."""
 
     aggregation_groups: Optional[List[AggregationGroup]] = None
+    """One object per group, sorted by group key.
+
+    Only present when both `aggregate_by` and `group_by` are set.
+    """
 
     aggregations: Optional[Dict[str, object]] = None
+    """Maps the label of each aggregation in `aggregate_by` to its computed value.
+
+    Only present when `aggregate_by` is set without `group_by`.
+    """
 
     rows: Optional[List[Row]] = None
     """The documents that matched the query, ordered by `rank_by`.
