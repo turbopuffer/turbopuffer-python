@@ -19,7 +19,13 @@ class NamespaceStartCopyFromParams(TypedDict, total=False):
     """(Optional) The encryption configuration for the destination namespace."""
 
     source_api_key: str
-    """(Optional) An API key for the organization containing the source namespace"""
+    """(Optional) An API key for the organization containing the source namespace.
+
+    Omit to copy from the same organization.
+    """
 
     source_region: str
-    """(Optional) The region of the source namespace."""
+    """(Optional) The region of the source namespace, e.g.
+
+    `aws-us-east-1`. Omit to copy from the same region.
+    """
