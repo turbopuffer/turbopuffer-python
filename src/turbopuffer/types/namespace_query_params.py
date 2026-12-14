@@ -60,7 +60,12 @@ class NamespaceQueryParams(TypedDict, total=False):
     """Whether to include attributes in the response."""
 
     limit: Limit
-    """Limits the documents returned by a query."""
+    """Limits the documents returned.
+
+    Either a total, or an object that can also limit how many documents share the
+    same attribute values. With a model `rerank_by`, sets how many candidates to
+    retrieve before reranking.
+    """
 
     offset: int
     """Number of documents to skip before returning results.
@@ -75,10 +80,10 @@ class NamespaceQueryParams(TypedDict, total=False):
     """Rerank retrieved candidates with a model."""
 
     top_k: int
-    """The number of results to return."""
+    """Alias for `limit.total`. The number of results to return."""
 
     vector_encoding: VectorEncoding
-    """The encoding to use for vectors in the response."""
+    """The encoding to use for vectors in the response. Defaults to `float`."""
 
 
 class ConsistencyStrong(TypedDict, total=False):

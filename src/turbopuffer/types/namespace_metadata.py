@@ -73,7 +73,9 @@ class Pinning(PinningConfig):
 
 
 class NamespaceMetadata(BaseModel):
-    """Metadata about a namespace."""
+    """
+    Metadata about a namespace: its schema, size, timestamps, index status, and configuration.
+    """
 
     approx_logical_bytes: int
     """The approximate number of logical bytes in the namespace."""

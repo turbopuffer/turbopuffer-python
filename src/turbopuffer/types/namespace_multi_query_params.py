@@ -28,6 +28,7 @@ class NamespaceMultiQueryParams(TypedDict, total=False):
     namespace: str
 
     queries: Required[Iterable[Query]]
+    """The queries to run. Each query has the same parameters as a single query."""
 
     consistency: Consistency
     """The consistency level for a query."""
@@ -45,7 +46,7 @@ class NamespaceMultiQueryParams(TypedDict, total=False):
     """How to combine the rows returned by each sub-query into a single ranked list."""
 
     vector_encoding: VectorEncoding
-    """The encoding to use for vectors in the response."""
+    """The encoding to use for vectors in the response. Defaults to `float`."""
 
 
 QueryLimit: TypeAlias = Union[int, LimitParam]
@@ -92,7 +93,12 @@ class Query(TypedDict, total=False):
     """Whether to include attributes in the response."""
 
     limit: QueryLimit
-    """Limits the documents returned by a query."""
+    """Limits the documents returned.
+
+    Either a total, or an object that can also limit how many documents share the
+    same attribute values. With a model `rerank_by`, sets how many candidates to
+    retrieve before reranking.
+    """
 
     offset: int
     """Number of documents to skip before returning results.
@@ -104,7 +110,7 @@ class Query(TypedDict, total=False):
     """How to rank the documents in the namespace."""
 
     top_k: int
-    """The number of results to return."""
+    """Alias for `limit.total`. The number of results to return."""
 
 
 class ConsistencyStrong(TypedDict, total=False):
