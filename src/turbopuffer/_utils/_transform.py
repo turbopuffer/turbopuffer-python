@@ -122,21 +122,14 @@ def _vector_keys_from_write_body(data: object) -> frozenset[str]:
 
 
 # turbopuffer: Simple transform without expensive type introspection.
+#
+# Only strips top-level `Omit`/`NotGiven` values, which is where the generated
+# methods put them. Walking and copying the whole body to look for nested ones
+# dominated the cost of large writes (about 145 ms for 100k small rows), so
+# instead `lib.json.dumps` strips nested ones in the rare case it finds any.
 def _turbopuffer_transform(obj: object) -> object:
-    if obj is None or isinstance(obj, (int, float, bool, str)):
-        return obj
     if isinstance(obj, dict):
-        result: dict[str, object] = {}
-        for k, v in cast(dict[str, object], obj).items():
-            # Strip Omit and NotGiven values
-            if isinstance(v, (Omit, NotGiven)):
-                continue
-            result[k] = _turbopuffer_transform(v)
-        return result
-    if isinstance(obj, list):
-        return [_turbopuffer_transform(i) for i in cast(List[object], obj)]
-    if isinstance(obj, tuple):
-        return tuple(_turbopuffer_transform(i) for i in cast(tuple[object, ...], obj))
+        return {k: v for k, v in cast(dict[str, object], obj).items() if not isinstance(v, (Omit, NotGiven))}
     return obj
 
 
@@ -149,7 +142,15 @@ def _encode_write_vectors(data: object) -> object:
     result = dict(body)
 
     def encode_attrs(attrs: dict[str, object]) -> dict[str, object]:
-        return {k: _encode_vector(v) if k in vector_keys else v for k, v in attrs.items()}
+        # Pass through rows without vectors, and otherwise copy the row
+        # (never mutate the caller's) and replace only its vector values.
+        if attrs.keys().isdisjoint(vector_keys):
+            return attrs
+        encoded = dict(attrs)
+        for k in vector_keys:
+            if k in encoded:
+                encoded[k] = _encode_vector(encoded[k])
+        return encoded
 
     # Only upserts are encoded. Patches can't set vectors at all (the API rejects
     # them), so there's nothing to gain from encoding `patch_rows`/`patch_columns`.
