@@ -23,10 +23,19 @@ class NamespaceWriteParams(TypedDict, total=False):
     namespace: str
 
     branch_from_namespace: BranchFromNamespaceParams
-    """The namespace to create an instant, copy-on-write clone of."""
+    """Creates an instant, copy-on-write clone of another namespace.
+
+    The destination namespace must be empty. After branching, writes to either
+    namespace don't affect the other.
+    """
 
     copy_from_namespace: CopyFromNamespaceParams
-    """The namespace to copy documents from."""
+    """Copies all documents from another namespace into this one.
+
+    The destination namespace must be empty. Either the name of a namespace in the
+    same organization and region, or a configuration object to copy from another
+    organization or region.
+    """
 
     create_namespace: bool
     """
@@ -38,10 +47,20 @@ class NamespaceWriteParams(TypedDict, total=False):
     """
 
     delete_by_filter: object
-    """The filter specifying which documents to delete."""
+    """Deletes every document that matches this filter.
+
+    Uses the same syntax as `filters` in a query. Applied before any other write
+    operations in the same request. `delete_condition` doesn't apply to it.
+    """
 
     delete_by_filter_allow_partial: bool
-    """Allow partial completion when filter matches too many documents."""
+    """
+    If `true`, a `delete_by_filter` that matches more than the maximum number of
+    documents (see https://turbopuffer.com/docs/limits) deletes up to that maximum,
+    and sets `rows_remaining` in the response if more documents may match. Repeat
+    the request to delete the rest. If `false`, such a request fails and deletes
+    nothing.
+    """
 
     delete_condition: object
     """
@@ -50,9 +69,15 @@ class NamespaceWriteParams(TypedDict, total=False):
     """
 
     deletes: SequenceNotStr[IDParam]
+    """The IDs of documents to delete."""
 
     disable_backpressure: bool
-    """Disables write throttling (HTTP 429 responses) during high-volume ingestion."""
+    """
+    Disables write throttling (HTTP 429 responses) when a namespace's unindexed data
+    exceeds its limit, such as during initial data loading or bulk updates. While
+    over the limit, strongly consistent queries fail, so use eventual consistency
+    instead, which searches only part of the unindexed data.
+    """
 
     distance_metric: DistanceMetric
     """A function used to calculate vector similarity."""
@@ -61,15 +86,27 @@ class NamespaceWriteParams(TypedDict, total=False):
     """The encryption configuration for a namespace."""
 
     patch_by_filter: PatchByFilter
-    """Sets the attributes in `patch` on every document that matches `filters`."""
+    """Sets the attributes in `patch` on every document that matches `filters`.
+
+    Applied after `delete_by_filter` but before any other write operations in the
+    same request.
+    """
 
     patch_by_filter_allow_partial: bool
-    """Allow partial completion when filter matches too many documents."""
+    """
+    If `true`, a `patch_by_filter` that matches more than the maximum number of
+    documents (see https://turbopuffer.com/docs/limits) patches up to that maximum,
+    and sets `rows_remaining` in the response if more documents may match. Repeat
+    the request to patch the rest. If `false`, such a request fails and patches
+    nothing.
+    """
 
     patch_columns: ColumnsParam
-    """A list of documents in columnar format.
+    """Documents to patch, in a columnar format.
 
-    Each key is a column name, mapped to an array of values for that column.
+    Like `upsert_columns`, but only the specified attributes are written. Patches to
+    IDs that don't exist are ignored. Vector attributes and embedding sources can't
+    be patched.
     """
 
     patch_condition: object
@@ -79,6 +116,12 @@ class NamespaceWriteParams(TypedDict, total=False):
     """
 
     patch_rows: Iterable[RowParam]
+    """Documents to patch, in a row-based format.
+
+    Like `upsert_rows`, but only the specified attributes are written. Patches to
+    IDs that don't exist are ignored. Vector attributes and embedding sources can't
+    be patched.
+    """
 
     return_affected_ids: bool
     """
@@ -99,9 +142,10 @@ class NamespaceWriteParams(TypedDict, total=False):
     """
 
     upsert_columns: ColumnsParam
-    """A list of documents in columnar format.
+    """Documents to upsert, in a columnar format.
 
-    Each key is a column name, mapped to an array of values for that column.
+    Existing documents with matching IDs are overwritten entirely. Use
+    `patch_columns` to update only specific attributes.
     """
 
     upsert_condition: object
@@ -111,12 +155,26 @@ class NamespaceWriteParams(TypedDict, total=False):
     """
 
     upsert_rows: Iterable[RowParam]
+    """Documents to upsert, in a row-based format.
+
+    Each row has an `id` and any number of other attributes. Existing documents with
+    matching IDs are overwritten entirely. Use `patch_rows` to update only specific
+    attributes. If the namespace has vector attributes, every document must include
+    all of them.
+    """
 
 
 class PatchByFilter(TypedDict, total=False):
-    """Sets the attributes in `patch` on every document that matches `filters`."""
+    """Sets the attributes in `patch` on every document that matches `filters`.
+
+    Applied after `delete_by_filter` but before any other write operations in the same request.
+    """
 
     filters: Required[object]
     """Filter by attributes. Same syntax as the query endpoint."""
 
     patch: Required[Dict[str, object]]
+    """The attributes to set on each matching document, mapped to their new values.
+
+    Vector attributes and embedding sources can't be patched.
+    """

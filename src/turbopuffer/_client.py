@@ -244,8 +244,9 @@ class Turbopuffer(SyncAPIClient):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> SyncNamespacePage[NamespaceSummary]:
-        """
-        List namespaces.
+        """List namespaces.
+
+        See https://turbopuffer.com/docs/namespaces.
 
         Args:
           cursor: Retrieve the next page of results.
@@ -503,8 +504,9 @@ class AsyncTurbopuffer(AsyncAPIClient):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> AsyncPaginator[NamespaceSummary, AsyncNamespacePage[NamespaceSummary]]:
-        """
-        List namespaces.
+        """List namespaces.
+
+        See https://turbopuffer.com/docs/namespaces.
 
         Args:
           cursor: Retrieve the next page of results.
