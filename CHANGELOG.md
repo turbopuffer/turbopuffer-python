@@ -1,5 +1,33 @@
 # Changelog
 
+## [3.3.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.3...v3.3.0) (2026-12-14)
+
+
+### Features
+
+* spec: add last_write_at, defaults, and the delete 404 ([ca5cff2](https://github.com/turbopuffer/turbopuffer-python/commit/ca5cff2fcf958d3c7e2e87d48507016db4dbd5dd))
+
+## [3.2.3](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.2...v3.2.3) (2026-12-13)
+
+
+### Chores
+
+* avoid import conflicts when generating paginated namespace methods ([#304](https://github.com/turbopuffer/turbopuffer-python/issues/304)) ([22424a1](https://github.com/turbopuffer/turbopuffer-python/commit/22424a145970a66e4a2eca2e56c5b0f089c3ba22))
+
+## [3.2.2](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.1...v3.2.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* switch from orjson to meteorjson, a security patched fork of orjson ([#301](https://github.com/turbopuffer/turbopuffer-python/issues/301)) ([f9e67bc](https://github.com/turbopuffer/turbopuffer-python/commit/f9e67bcab401df5c35365632bc92206b3a2d40bc))
+
+## [3.2.1](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.0...v3.2.1) (2026-12-10)
+
+
+### Performance Improvements
+
+* build lists of small response models in pydantic-core ([#299](https://github.com/turbopuffer/turbopuffer-python/issues/299)) ([ffe0c51](https://github.com/turbopuffer/turbopuffer-python/commit/ffe0c518c2f42b99007ca22fbb90c9951c421169))
+
 ## [3.2.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.1.0...v3.2.0) (2026-12-09)
 
 

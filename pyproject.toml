@@ -1,6 +1,6 @@
 [project]
 name = "turbopuffer"
-version = "3.2.0"
+version = "3.3.0"
 description = "The official Python library for the turbopuffer API"
 dynamic = ["readme"]
 license = "MIT"
@@ -18,7 +18,7 @@ dependencies = [
   "anyio>=3.5.0, <5",
   "distro>=1.7.0, <2",
   "sniffio",
-  "orjson>=3.10.15, <4",
+  "meteorjson>=3.13.0, <4",
 ]
 
 requires-python = ">= 3.11"

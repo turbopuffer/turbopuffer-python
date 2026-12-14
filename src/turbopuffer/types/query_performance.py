@@ -11,7 +11,7 @@ class QueryPerformance(ClientPerformance):
     """The performance information for a query."""
 
     approx_namespace_size: int
-    """the approximate number of documents in the namespace."""
+    """The approximate number of documents in the namespace."""
 
     cache_hit_ratio: float
     """The ratio of cache hits to total cache lookups."""

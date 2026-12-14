@@ -21,7 +21,7 @@ class GroundTruth(BaseModel):
 
 
 class NamespaceRecallResponse(BaseModel):
-    """The response to a successful cache warm request."""
+    """The response to a successful recall evaluation."""
 
     avg_ann_count: float
     """
