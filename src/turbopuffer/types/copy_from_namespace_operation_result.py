@@ -11,11 +11,15 @@ __all__ = ["CopyFromNamespaceOperationResult", "Success", "Error"]
 
 
 class Success(BaseModel):
+    """The copy succeeded."""
+
     success: WriteResult
     """The copy succeeded, with the result of its write."""
 
 
 class Error(BaseModel):
+    """The copy failed."""
+
     error: OperationError
     """The copy failed, with its error."""
 

@@ -104,8 +104,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceBranchFromResponse:
-        """
-        Creates an instant, copy-on-write clone of a namespace.
+        """Create an instant, copy-on-write clone of a namespace.
+
+        See
+        https://turbopuffer.com/docs/branching.
 
         Args:
           source_namespace: The namespace to create an instant, copy-on-write clone of.
@@ -148,17 +150,21 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceCopyFromResponse:
-        """
-        Copy all documents from another namespace into this one.
+        """Copy all documents from another namespace into this one.
+
+        See
+        https://turbopuffer.com/docs/write#param-copy_from_namespace.
 
         Args:
           source_namespace: The namespace to copy documents from.
 
           dest_encryption: (Optional) The encryption configuration for the destination namespace.
 
-          source_api_key: (Optional) An API key for the organization containing the source namespace
+          source_api_key: (Optional) An API key for the organization containing the source namespace. Omit
+              to copy from the same organization.
 
-          source_region: (Optional) The region of the source namespace.
+          source_region: (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+              copy from the same region.
 
           extra_headers: Send extra headers
 
@@ -200,8 +206,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceDeleteAllResponse:
-        """
-        Delete namespace.
+        """Delete a namespace and all of its documents.
+
+        This can't be undone. See
+        https://turbopuffer.com/docs/delete-namespace.
 
         Args:
           extra_headers: Send extra headers
@@ -274,16 +282,18 @@ class NamespacesResource(SyncAPIResource):
 
           include_attributes: Whether to include attributes in the response.
 
-          limit: Limits the documents returned by a query.
+          limit: Limits the documents returned. Either a total, or an object that can also limit
+              how many documents share the same attribute values. With a model `rerank_by`,
+              sets how many candidates to retrieve before reranking.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
           rank_by: How to rank the documents in the namespace.
 
-          top_k: The number of results to return.
+          top_k: Alias for `limit.total`. The number of results to return.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -334,8 +344,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceHintCacheWarmResponse:
-        """
-        Signal turbopuffer to prepare for low-latency requests.
+        """Signal turbopuffer to prepare for low-latency requests.
+
+        See
+        https://turbopuffer.com/docs/warm-cache.
 
         Args:
           extra_headers: Send extra headers
@@ -423,8 +435,9 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
-        """
-        Get metadata about a namespace.
+        """Get metadata about a namespace.
+
+        See https://turbopuffer.com/docs/metadata.
 
         Args:
           extra_headers: Send extra headers
@@ -465,9 +478,13 @@ class NamespacesResource(SyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMultiQueryResponse:
         """
-        Issue multiple concurrent queries filter or search documents.
+        Run multiple queries against a namespace concurrently, such as for a hybrid
+        search. Returns each query's results separately, or a single combined list when
+        `rerank_by` is set. See https://turbopuffer.com/docs/query#multi-queries.
 
         Args:
+          queries: The queries to run. Each query has the same parameters as a single query.
+
           consistency: The consistency level for a query.
 
           limit: Limits the total number of reranked documents returned.
@@ -477,7 +494,7 @@ class NamespacesResource(SyncAPIResource):
 
           rerank_by: How to combine the rows returned by each sub-query into a single ranked list.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -522,8 +539,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> CopyFromNamespaceOperation:
-        """
-        Retrieve the current status of a copy operation.
+        """Retrieve the current status of a copy operation.
+
+        See
+        https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
           extra_headers: Send extra headers
@@ -582,8 +601,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceQueryResponse:
-        """
-        Query, filter, full-text search and vector search documents.
+        """Query, filter, full-text search and vector search documents.
+
+        See
+        https://turbopuffer.com/docs/query.
 
         Args:
           aggregate_by: Aggregations to compute over all documents in the namespace that match the
@@ -608,7 +629,9 @@ class NamespacesResource(SyncAPIResource):
 
           include_attributes: Whether to include attributes in the response.
 
-          limit: Limits the documents returned by a query.
+          limit: Limits the documents returned. Either a total, or an object that can also limit
+              how many documents share the same attribute values. With a model `rerank_by`,
+              sets how many candidates to retrieve before reranking.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -617,9 +640,9 @@ class NamespacesResource(SyncAPIResource):
 
           rerank_by: Rerank retrieved candidates with a model.
 
-          top_k: The number of results to return.
+          top_k: Alias for `limit.total`. The number of results to return.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -678,15 +701,19 @@ class NamespacesResource(SyncAPIResource):
     ) -> NamespaceRecallResponse:
         """Evaluate recall.
 
-        Args:
-          filters: Filter by attributes.
+        Runs a sample of approximate nearest neighbor (ANN) searches
+        alongside exhaustive searches for the same query vectors, and reports how many
+        of the true nearest neighbors the ANN searches found. See
+        https://turbopuffer.com/docs/recall.
 
-        Same syntax as the query endpoint.
+        Args:
+          filters: Filter by attributes. Same syntax as the query endpoint.
 
           include_ground_truth: Include ground truth data (query vectors and true nearest neighbors) in the
               response.
 
-          num: The number of searches to run.
+          num: The number of searches to run. Defaults to 25 when `rank_by` is omitted. When
+              `rank_by` is set, omit `num` or set it to 1.
 
           rank_by: The ranking function to evaluate recall for. If provided, `num` must be either
               null or 1.
@@ -734,8 +761,9 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceSchemaResponse:
-        """
-        Get namespace schema.
+        """Get namespace schema.
+
+        See https://turbopuffer.com/docs/schema.
 
         Args:
           extra_headers: Send extra headers
@@ -777,16 +805,19 @@ class NamespacesResource(SyncAPIResource):
 
         Returns an
         operation token without waiting for the copy to finish. Use the token to poll
-        for progress and the result.
+        for progress and the result. See
+        https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
           source_namespace: The namespace to copy documents from.
 
           dest_encryption: (Optional) The encryption configuration for the destination namespace.
 
-          source_api_key: (Optional) An API key for the organization containing the source namespace
+          source_api_key: (Optional) An API key for the organization containing the source namespace. Omit
+              to copy from the same organization.
 
-          source_region: (Optional) The region of the source namespace.
+          source_region: (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+              copy from the same region.
 
           extra_headers: Send extra headers
 
@@ -830,8 +861,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
-        """
-        Update metadata configuration for a namespace.
+        """Update metadata configuration for a namespace.
+
+        See
+        https://turbopuffer.com/docs/metadata#change-metadata.
 
         Args:
           pinning: Configuration for namespace pinning.
@@ -883,8 +916,10 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceUpdateSchemaResponse:
-        """
-        Update namespace schema.
+        """Update namespace schema.
+
+        See
+        https://turbopuffer.com/docs/schema#change-the-schema.
 
         Args:
           schema: The desired schema for the namespace.
@@ -942,13 +977,19 @@ class NamespacesResource(SyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceWriteResponse:
-        """
-        Create, update, or delete documents.
+        """Create, update, or delete documents.
+
+        See https://turbopuffer.com/docs/write.
 
         Args:
-          branch_from_namespace: The namespace to create an instant, copy-on-write clone of.
+          branch_from_namespace: Creates an instant, copy-on-write clone of another namespace. The destination
+              namespace must be empty. After branching, writes to either namespace don't
+              affect the other.
 
-          copy_from_namespace: The namespace to copy documents from.
+          copy_from_namespace: Copies all documents from another namespace into this one. The destination
+              namespace must be empty. Either the name of a namespace in the same organization
+              and region, or a configuration object to copy from another organization or
+              region.
 
           create_namespace: If `true`, ensures the namespace is created, even if the request writes no
               documents. Creating an empty namespace requires the `id` type to be declared in
@@ -956,28 +997,50 @@ class NamespacesResource(SyncAPIResource):
               does not exist. If omitted, a namespace is created by the first request that
               writes documents.
 
-          delete_by_filter: The filter specifying which documents to delete.
+          delete_by_filter: Deletes every document that matches this filter. Uses the same syntax as
+              `filters` in a query. Applied before any other write operations in the same
+              request. `delete_condition` doesn't apply to it.
 
-          delete_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
+          delete_by_filter_allow_partial: If `true`, a `delete_by_filter` that matches more than the maximum number of
+              documents (see https://turbopuffer.com/docs/limits) deletes up to that maximum,
+              and sets `rows_remaining` in the response if more documents may match. Repeat
+              the request to delete the rest. If `false`, such a request fails and deletes
+              nothing.
 
           delete_condition: A condition evaluated against the current value of each document targeted by a
               delete write. Only documents that pass the condition are deleted.
 
-          disable_backpressure: Disables write throttling (HTTP 429 responses) during high-volume ingestion.
+          deletes: The IDs of documents to delete.
+
+          disable_backpressure: Disables write throttling (HTTP 429 responses) when a namespace's unindexed data
+              exceeds its limit, such as during initial data loading or bulk updates. While
+              over the limit, strongly consistent queries fail, so use eventual consistency
+              instead, which searches only part of the unindexed data.
 
           distance_metric: A function used to calculate vector similarity.
 
           encryption: The encryption configuration for a namespace.
 
-          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`.
+          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`. Applied
+              after `delete_by_filter` but before any other write operations in the same
+              request.
 
-          patch_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
+          patch_by_filter_allow_partial: If `true`, a `patch_by_filter` that matches more than the maximum number of
+              documents (see https://turbopuffer.com/docs/limits) patches up to that maximum,
+              and sets `rows_remaining` in the response if more documents may match. Repeat
+              the request to patch the rest. If `false`, such a request fails and patches
+              nothing.
 
-          patch_columns: A list of documents in columnar format. Each key is a column name, mapped to an
-              array of values for that column.
+          patch_columns: Documents to patch, in a columnar format. Like `upsert_columns`, but only the
+              specified attributes are written. Patches to IDs that don't exist are ignored.
+              Vector attributes and embedding sources can't be patched.
 
           patch_condition: A condition evaluated against the current value of each document targeted by a
               patch write. Only documents that pass the condition are patched.
+
+          patch_rows: Documents to patch, in a row-based format. Like `upsert_rows`, but only the
+              specified attributes are written. Patches to IDs that don't exist are ignored.
+              Vector attributes and embedding sources can't be patched.
 
           return_affected_ids: If true, return the IDs of affected rows (deleted, patched, upserted) in the
               response. For filtered and conditional writes, only IDs for writes that
@@ -990,11 +1053,17 @@ class NamespacesResource(SyncAPIResource):
               single machine. Sharding can only be configured on a namespace's inaugural
               write, and cannot be added to or changed on an existing namespace.
 
-          upsert_columns: A list of documents in columnar format. Each key is a column name, mapped to an
-              array of values for that column.
+          upsert_columns: Documents to upsert, in a columnar format. Existing documents with matching IDs
+              are overwritten entirely. Use `patch_columns` to update only specific
+              attributes.
 
           upsert_condition: A condition evaluated against the current value of each document targeted by an
               upsert write. Only documents that pass the condition are upserted.
+
+          upsert_rows: Documents to upsert, in a row-based format. Each row has an `id` and any number
+              of other attributes. Existing documents with matching IDs are overwritten
+              entirely. Use `patch_rows` to update only specific attributes. If the namespace
+              has vector attributes, every document must include all of them.
 
           extra_headers: Send extra headers
 
@@ -1085,8 +1154,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceBranchFromResponse:
-        """
-        Creates an instant, copy-on-write clone of a namespace.
+        """Create an instant, copy-on-write clone of a namespace.
+
+        See
+        https://turbopuffer.com/docs/branching.
 
         Args:
           source_namespace: The namespace to create an instant, copy-on-write clone of.
@@ -1129,17 +1200,21 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceCopyFromResponse:
-        """
-        Copy all documents from another namespace into this one.
+        """Copy all documents from another namespace into this one.
+
+        See
+        https://turbopuffer.com/docs/write#param-copy_from_namespace.
 
         Args:
           source_namespace: The namespace to copy documents from.
 
           dest_encryption: (Optional) The encryption configuration for the destination namespace.
 
-          source_api_key: (Optional) An API key for the organization containing the source namespace
+          source_api_key: (Optional) An API key for the organization containing the source namespace. Omit
+              to copy from the same organization.
 
-          source_region: (Optional) The region of the source namespace.
+          source_region: (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+              copy from the same region.
 
           extra_headers: Send extra headers
 
@@ -1181,8 +1256,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceDeleteAllResponse:
-        """
-        Delete namespace.
+        """Delete a namespace and all of its documents.
+
+        This can't be undone. See
+        https://turbopuffer.com/docs/delete-namespace.
 
         Args:
           extra_headers: Send extra headers
@@ -1255,16 +1332,18 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           include_attributes: Whether to include attributes in the response.
 
-          limit: Limits the documents returned by a query.
+          limit: Limits the documents returned. Either a total, or an object that can also limit
+              how many documents share the same attribute values. With a model `rerank_by`,
+              sets how many candidates to retrieve before reranking.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
           rank_by: How to rank the documents in the namespace.
 
-          top_k: The number of results to return.
+          top_k: Alias for `limit.total`. The number of results to return.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -1315,8 +1394,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceHintCacheWarmResponse:
-        """
-        Signal turbopuffer to prepare for low-latency requests.
+        """Signal turbopuffer to prepare for low-latency requests.
+
+        See
+        https://turbopuffer.com/docs/warm-cache.
 
         Args:
           extra_headers: Send extra headers
@@ -1404,8 +1485,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
-        """
-        Get metadata about a namespace.
+        """Get metadata about a namespace.
+
+        See https://turbopuffer.com/docs/metadata.
 
         Args:
           extra_headers: Send extra headers
@@ -1446,9 +1528,13 @@ class AsyncNamespacesResource(AsyncAPIResource):
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMultiQueryResponse:
         """
-        Issue multiple concurrent queries filter or search documents.
+        Run multiple queries against a namespace concurrently, such as for a hybrid
+        search. Returns each query's results separately, or a single combined list when
+        `rerank_by` is set. See https://turbopuffer.com/docs/query#multi-queries.
 
         Args:
+          queries: The queries to run. Each query has the same parameters as a single query.
+
           consistency: The consistency level for a query.
 
           limit: Limits the total number of reranked documents returned.
@@ -1458,7 +1544,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           rerank_by: How to combine the rows returned by each sub-query into a single ranked list.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -1503,8 +1589,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> CopyFromNamespaceOperation:
-        """
-        Retrieve the current status of a copy operation.
+        """Retrieve the current status of a copy operation.
+
+        See
+        https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
           extra_headers: Send extra headers
@@ -1563,8 +1651,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceQueryResponse:
-        """
-        Query, filter, full-text search and vector search documents.
+        """Query, filter, full-text search and vector search documents.
+
+        See
+        https://turbopuffer.com/docs/query.
 
         Args:
           aggregate_by: Aggregations to compute over all documents in the namespace that match the
@@ -1589,7 +1679,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           include_attributes: Whether to include attributes in the response.
 
-          limit: Limits the documents returned by a query.
+          limit: Limits the documents returned. Either a total, or an object that can also limit
+              how many documents share the same attribute values. With a model `rerank_by`,
+              sets how many candidates to retrieve before reranking.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -1598,9 +1690,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
           rerank_by: Rerank retrieved candidates with a model.
 
-          top_k: The number of results to return.
+          top_k: Alias for `limit.total`. The number of results to return.
 
-          vector_encoding: The encoding to use for vectors in the response.
+          vector_encoding: The encoding to use for vectors in the response. Defaults to `float`.
 
           extra_headers: Send extra headers
 
@@ -1659,15 +1751,19 @@ class AsyncNamespacesResource(AsyncAPIResource):
     ) -> NamespaceRecallResponse:
         """Evaluate recall.
 
-        Args:
-          filters: Filter by attributes.
+        Runs a sample of approximate nearest neighbor (ANN) searches
+        alongside exhaustive searches for the same query vectors, and reports how many
+        of the true nearest neighbors the ANN searches found. See
+        https://turbopuffer.com/docs/recall.
 
-        Same syntax as the query endpoint.
+        Args:
+          filters: Filter by attributes. Same syntax as the query endpoint.
 
           include_ground_truth: Include ground truth data (query vectors and true nearest neighbors) in the
               response.
 
-          num: The number of searches to run.
+          num: The number of searches to run. Defaults to 25 when `rank_by` is omitted. When
+              `rank_by` is set, omit `num` or set it to 1.
 
           rank_by: The ranking function to evaluate recall for. If provided, `num` must be either
               null or 1.
@@ -1715,8 +1811,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceSchemaResponse:
-        """
-        Get namespace schema.
+        """Get namespace schema.
+
+        See https://turbopuffer.com/docs/schema.
 
         Args:
           extra_headers: Send extra headers
@@ -1758,16 +1855,19 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
         Returns an
         operation token without waiting for the copy to finish. Use the token to poll
-        for progress and the result.
+        for progress and the result. See
+        https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
           source_namespace: The namespace to copy documents from.
 
           dest_encryption: (Optional) The encryption configuration for the destination namespace.
 
-          source_api_key: (Optional) An API key for the organization containing the source namespace
+          source_api_key: (Optional) An API key for the organization containing the source namespace. Omit
+              to copy from the same organization.
 
-          source_region: (Optional) The region of the source namespace.
+          source_region: (Optional) The region of the source namespace, e.g. `aws-us-east-1`. Omit to
+              copy from the same region.
 
           extra_headers: Send extra headers
 
@@ -1811,8 +1911,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceMetadata:
-        """
-        Update metadata configuration for a namespace.
+        """Update metadata configuration for a namespace.
+
+        See
+        https://turbopuffer.com/docs/metadata#change-metadata.
 
         Args:
           pinning: Configuration for namespace pinning.
@@ -1864,8 +1966,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceUpdateSchemaResponse:
-        """
-        Update namespace schema.
+        """Update namespace schema.
+
+        See
+        https://turbopuffer.com/docs/schema#change-the-schema.
 
         Args:
           schema: The desired schema for the namespace.
@@ -1923,13 +2027,19 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
     ) -> NamespaceWriteResponse:
-        """
-        Create, update, or delete documents.
+        """Create, update, or delete documents.
+
+        See https://turbopuffer.com/docs/write.
 
         Args:
-          branch_from_namespace: The namespace to create an instant, copy-on-write clone of.
+          branch_from_namespace: Creates an instant, copy-on-write clone of another namespace. The destination
+              namespace must be empty. After branching, writes to either namespace don't
+              affect the other.
 
-          copy_from_namespace: The namespace to copy documents from.
+          copy_from_namespace: Copies all documents from another namespace into this one. The destination
+              namespace must be empty. Either the name of a namespace in the same organization
+              and region, or a configuration object to copy from another organization or
+              region.
 
           create_namespace: If `true`, ensures the namespace is created, even if the request writes no
               documents. Creating an empty namespace requires the `id` type to be declared in
@@ -1937,28 +2047,50 @@ class AsyncNamespacesResource(AsyncAPIResource):
               does not exist. If omitted, a namespace is created by the first request that
               writes documents.
 
-          delete_by_filter: The filter specifying which documents to delete.
+          delete_by_filter: Deletes every document that matches this filter. Uses the same syntax as
+              `filters` in a query. Applied before any other write operations in the same
+              request. `delete_condition` doesn't apply to it.
 
-          delete_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
+          delete_by_filter_allow_partial: If `true`, a `delete_by_filter` that matches more than the maximum number of
+              documents (see https://turbopuffer.com/docs/limits) deletes up to that maximum,
+              and sets `rows_remaining` in the response if more documents may match. Repeat
+              the request to delete the rest. If `false`, such a request fails and deletes
+              nothing.
 
           delete_condition: A condition evaluated against the current value of each document targeted by a
               delete write. Only documents that pass the condition are deleted.
 
-          disable_backpressure: Disables write throttling (HTTP 429 responses) during high-volume ingestion.
+          deletes: The IDs of documents to delete.
+
+          disable_backpressure: Disables write throttling (HTTP 429 responses) when a namespace's unindexed data
+              exceeds its limit, such as during initial data loading or bulk updates. While
+              over the limit, strongly consistent queries fail, so use eventual consistency
+              instead, which searches only part of the unindexed data.
 
           distance_metric: A function used to calculate vector similarity.
 
           encryption: The encryption configuration for a namespace.
 
-          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`.
+          patch_by_filter: Sets the attributes in `patch` on every document that matches `filters`. Applied
+              after `delete_by_filter` but before any other write operations in the same
+              request.
 
-          patch_by_filter_allow_partial: Allow partial completion when filter matches too many documents.
+          patch_by_filter_allow_partial: If `true`, a `patch_by_filter` that matches more than the maximum number of
+              documents (see https://turbopuffer.com/docs/limits) patches up to that maximum,
+              and sets `rows_remaining` in the response if more documents may match. Repeat
+              the request to patch the rest. If `false`, such a request fails and patches
+              nothing.
 
-          patch_columns: A list of documents in columnar format. Each key is a column name, mapped to an
-              array of values for that column.
+          patch_columns: Documents to patch, in a columnar format. Like `upsert_columns`, but only the
+              specified attributes are written. Patches to IDs that don't exist are ignored.
+              Vector attributes and embedding sources can't be patched.
 
           patch_condition: A condition evaluated against the current value of each document targeted by a
               patch write. Only documents that pass the condition are patched.
+
+          patch_rows: Documents to patch, in a row-based format. Like `upsert_rows`, but only the
+              specified attributes are written. Patches to IDs that don't exist are ignored.
+              Vector attributes and embedding sources can't be patched.
 
           return_affected_ids: If true, return the IDs of affected rows (deleted, patched, upserted) in the
               response. For filtered and conditional writes, only IDs for writes that
@@ -1971,11 +2103,17 @@ class AsyncNamespacesResource(AsyncAPIResource):
               single machine. Sharding can only be configured on a namespace's inaugural
               write, and cannot be added to or changed on an existing namespace.
 
-          upsert_columns: A list of documents in columnar format. Each key is a column name, mapped to an
-              array of values for that column.
+          upsert_columns: Documents to upsert, in a columnar format. Existing documents with matching IDs
+              are overwritten entirely. Use `patch_columns` to update only specific
+              attributes.
 
           upsert_condition: A condition evaluated against the current value of each document targeted by an
               upsert write. Only documents that pass the condition are upserted.
+
+          upsert_rows: Documents to upsert, in a row-based format. Each row has an `id` and any number
+              of other attributes. Existing documents with matching IDs are overwritten
+              entirely. Use `patch_rows` to update only specific attributes. If the namespace
+              has vector attributes, every document must include all of them.
 
           extra_headers: Send extra headers
 
