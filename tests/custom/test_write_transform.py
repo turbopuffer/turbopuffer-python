@@ -52,3 +52,26 @@ def test_dumps_strips_nested_omitted_values() -> None:
 def test_dumps_still_raises_for_unserializable_values() -> None:
     with pytest.raises(TypeError):
         json.dumps({"a": object()})
+
+
+def test_dumps_handles_nested_omitted_values_alongside_numpy() -> None:
+    """A nested `Omit` makes `dumps` strip and retry, and NumPy values outside
+    vector attributes still have to serialize on that retry."""
+    np = pytest.importorskip("numpy")
+    body = {
+        "upsert_columns": {
+            "id": np.arange(6)[::2],  # Not C-contiguous, so it goes through the `default` hook.
+            "vector": np.ones((3, 2), dtype=np.float32),
+            "score": np.array([0.5, 1.5, 2.5], dtype=np.float32),
+        },
+        "upsert_rows": [{"id": np.int64(7), "weight": np.float32(0.25), "title": omit}],
+    }
+
+    assert json.loads(json.dumps(transform(body, NamespaceWriteParams))) == {
+        "upsert_columns": {
+            "id": [0, 2, 4],
+            "vector": [b64encode_vector([1.0, 1.0])] * 3,
+            "score": [0.5, 1.5, 2.5],
+        },
+        "upsert_rows": [{"id": 7, "weight": 0.25}],
+    }
