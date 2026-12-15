@@ -32,6 +32,7 @@ from .encryption_param import EncryptionParam as EncryptionParam
 from .full_text_search import FullTextSearch as FullTextSearch
 from .aggregation_group import AggregationGroup as AggregationGroup
 from .namespace_summary import NamespaceSummary as NamespaceSummary
+from .operation_summary import OperationSummary as OperationSummary
 from .query_performance import QueryPerformance as QueryPerformance
 from .write_performance import WritePerformance as WritePerformance
 from .bm25_clause_params import Bm25ClauseParams as Bm25ClauseParams
@@ -78,6 +79,7 @@ from .namespace_multi_query_response import NamespaceMultiQueryResponse as Names
 from .namespace_update_schema_params import NamespaceUpdateSchemaParams as NamespaceUpdateSchemaParams
 from .contains_any_token_filter_params import ContainsAnyTokenFilterParams as ContainsAnyTokenFilterParams
 from .namespace_explain_query_response import NamespaceExplainQueryResponse as NamespaceExplainQueryResponse
+from .namespace_list_operations_params import NamespaceListOperationsParams as NamespaceListOperationsParams
 from .namespace_start_copy_from_params import NamespaceStartCopyFromParams as NamespaceStartCopyFromParams
 from .namespace_update_metadata_params import NamespaceUpdateMetadataParams as NamespaceUpdateMetadataParams
 from .namespace_update_schema_response import NamespaceUpdateSchemaResponse as NamespaceUpdateSchemaResponse
