@@ -7,6 +7,7 @@ from typing import Any, Dict
 
 import pytest
 
+from turbopuffer.lib import json
 from turbopuffer.types import NamespaceWriteParams
 from turbopuffer.lib.vector import decode_vector, b64decode_vector, b64encode_vector, decode_vector_numpy
 from turbopuffer._utils._transform import transform, async_transform
@@ -20,6 +21,11 @@ B64_ONE_TWO = "AACAPwAAAEA="
 
 def _transform(body: Dict[str, Any]) -> Any:
     return transform(body, NamespaceWriteParams)
+
+
+def _wire(body: Dict[str, Any]) -> Any:
+    """The body as it's sent: transformed, serialized, and parsed back."""
+    return json.loads(json.dumps(_transform(body)))
 
 
 def test_known_encodings():
@@ -146,7 +152,7 @@ def test_numpy_2d_columns():
     np = pytest.importorskip("numpy")
     vectors = np.array([[1.0, 2.0], [0.5, 3.0]], dtype=np.float32)
     ids = np.array([1, 2])
-    assert _transform({"upsert_columns": {"id": ids, "vector": vectors}}) == {
+    assert _wire({"upsert_columns": {"id": ids, "vector": vectors}}) == {
         "upsert_columns": {"id": [1, 2], "vector": [B64_ONE_TWO, b64encode_vector([0.5, 3.0])]}
     }
     # A list of 1-D arrays works too.
@@ -174,7 +180,7 @@ def test_numpy_edge_cases():
             {"id": 2, "vector": arr, "score": np.float32(0.5), "counts": np.array([1, 2])},
         ],
     }
-    assert _transform(body) == {
+    assert _wire(body) == {
         "upsert_rows": [
             {"id": 1, "vector": [], "tags": ["a", "b"]},
             {"id": 2, "vector": B64_ONE_TWO, "score": 0.5, "counts": [1, 2]},
@@ -236,3 +242,27 @@ def test_numpy_round_trip():
     arr = np.array(V_3, dtype=np.float32)
     encoded = _transform({"upsert_rows": [{"id": 1, "vector": arr}]})["upsert_rows"][0]["vector"]
     assert np.array_equal(decode_vector_numpy(encoded), arr)
+
+
+def test_numpy_outside_vectors_serializes():
+    """NumPy values outside vector attributes are converted when serializing,
+    not by the transform, including arrays meteorjson can't serialize natively."""
+    np = pytest.importorskip("numpy")
+    body = {
+        "upsert_columns": {
+            "id": np.arange(6)[::2],  # Not C-contiguous.
+            "vector": np.ones((3, 2), dtype=np.float32),
+            "score": np.array([0.5, 1.5, 2.5], dtype=np.float32),
+            "tag": np.array(["a", "b", "c"]),
+        },
+        "upsert_rows": [{"id": np.int64(7), "weight": np.float32(0.25)}],
+    }
+    assert _wire(body) == {
+        "upsert_columns": {
+            "id": [0, 2, 4],
+            "vector": [b64encode_vector([1.0, 1.0])] * 3,
+            "score": [0.5, 1.5, 2.5],
+            "tag": ["a", "b", "c"],
+        },
+        "upsert_rows": [{"id": 7, "weight": 0.25}],
+    }

@@ -137,9 +137,6 @@ def _turbopuffer_transform(obj: object) -> object:
         return [_turbopuffer_transform(i) for i in cast(List[object], obj)]
     if isinstance(obj, tuple):
         return tuple(_turbopuffer_transform(i) for i in cast(tuple[object, ...], obj))
-    if is_numpy(obj):
-        # NumPy arrays and scalars outside vector attributes, e.g. an `id` column.
-        return cast(Any, obj).tolist()
     return obj
 
 
