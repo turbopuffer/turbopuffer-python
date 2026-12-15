@@ -1,7 +1,8 @@
-from typing import Any
+from typing import Any, Dict, List, cast
 
 import pydantic
 
+from .._types import Omit, NotGiven
 from .._compat import model_dump
 
 
@@ -27,6 +28,22 @@ def _default(obj: Any) -> Any:
     raise TypeError
 
 
+def _strip_omitted(obj: object) -> object:
+    """Recursively drop dict values that are `Omit` or `NotGiven`.
+
+    Request transforms only strip these at the top level of a body (see
+    `_turbopuffer_transform`), so this handles the rare nested one. It only
+    runs after serialization fails, so the common case never pays for a walk.
+    """
+    if isinstance(obj, dict):
+        return {
+            k: _strip_omitted(v) for k, v in cast(Dict[str, object], obj).items() if not isinstance(v, (Omit, NotGiven))
+        }
+    if isinstance(obj, (list, tuple)):
+        return [_strip_omitted(v) for v in cast(List[object], obj)]
+    return obj
+
+
 try:
     # meteorjson is Trail of Bits' API-compatible fork of orjson, which has
     # unpatched vulnerabilities in its deserialization key cache. It's ~2-12x
@@ -35,7 +52,7 @@ try:
 
     loads = meteorjson.loads
 
-    def dumps(obj: Any) -> bytes:
+    def _dumps(obj: Any) -> bytes:
         return meteorjson.dumps(obj, default=_default, option=meteorjson.OPT_SERIALIZE_NUMPY)
 
 except ImportError:
@@ -45,7 +62,7 @@ except ImportError:
 
     loads = json.loads
 
-    def dumps(obj: Any) -> bytes:
+    def _dumps(obj: Any) -> bytes:
         return json.dumps(obj, cls=_CustomEncoder).encode()
 
     class _CustomEncoder(json.JSONEncoder):
@@ -56,3 +73,12 @@ except ImportError:
             if isinstance(o, pydantic.BaseModel) or _is_numpy(o):
                 return _default(o)
             return super().default(o)
+
+
+def dumps(obj: Any) -> bytes:
+    try:
+        return _dumps(obj)
+    except TypeError:
+        # Possibly a nested `Omit`/`NotGiven`, so strip them and retry. Anything
+        # else that can't be serialized raises the same error again.
+        return _dumps(_strip_omitted(obj))
