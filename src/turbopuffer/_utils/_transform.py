@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import base64
+import struct
 import pathlib
 from typing import Any, List, Mapping, TypeVar, cast
 from datetime import date, datetime
@@ -31,7 +32,7 @@ from ._typing import (
     is_annotated_type,
     strip_annotated_type,
 )
-from ..lib.vector import b64encode_vector
+from ..lib.vector import is_numpy, b64encode_vector, b64encode_ndarray
 from ..types.namespace_write_params import NamespaceWriteParams
 
 _T = TypeVar("_T")
@@ -121,21 +122,14 @@ def _vector_keys_from_write_body(data: object) -> frozenset[str]:
 
 
 # turbopuffer: Simple transform without expensive type introspection.
+#
+# Only strips top-level `Omit`/`NotGiven` values, which is where the generated
+# methods put them. Walking and copying the whole body to look for nested ones
+# dominated the cost of large writes (about 145 ms for 100k small rows), so
+# instead `lib.json.dumps` strips nested ones in the rare case it finds any.
 def _turbopuffer_transform(obj: object) -> object:
-    if obj is None or isinstance(obj, (int, float, bool, str)):
-        return obj
     if isinstance(obj, dict):
-        result: dict[str, object] = {}
-        for k, v in cast(dict[str, object], obj).items():
-            # Strip Omit and NotGiven values
-            if isinstance(v, (Omit, NotGiven)):
-                continue
-            result[k] = _turbopuffer_transform(v)
-        return result
-    if isinstance(obj, list):
-        return [_turbopuffer_transform(i) for i in cast(List[object], obj)]
-    if isinstance(obj, tuple):
-        return tuple(_turbopuffer_transform(i) for i in cast(tuple[object, ...], obj))
+        return {k: v for k, v in cast(dict[str, object], obj).items() if not isinstance(v, (Omit, NotGiven))}
     return obj
 
 
@@ -148,8 +142,18 @@ def _encode_write_vectors(data: object) -> object:
     result = dict(body)
 
     def encode_attrs(attrs: dict[str, object]) -> dict[str, object]:
-        return {k: _encode_vector(v) if k in vector_keys else v for k, v in attrs.items()}
+        # Pass through rows without vectors, and otherwise copy the row
+        # (never mutate the caller's) and replace only its vector values.
+        if attrs.keys().isdisjoint(vector_keys):
+            return attrs
+        encoded = dict(attrs)
+        for k in vector_keys:
+            if k in encoded:
+                encoded[k] = _encode_vector(encoded[k])
+        return encoded
 
+    # Only upserts are encoded. Patches can't set vectors at all (the API rejects
+    # them), so there's nothing to gain from encoding `patch_rows`/`patch_columns`.
     rows = result.get("upsert_rows")
     if is_iterable(rows) and not isinstance(rows, (str, bytes, dict)):
         result["upsert_rows"] = [
@@ -311,15 +315,27 @@ def _transform_recursive(
 
 
 def _encode_vector(data: Any) -> Any:
-    if isinstance(data, list):
+    if isinstance(data, (list, tuple)):
         data = cast(List[Any], data)
-        if len(data) > 0:
-            if isinstance(data[0], list):
-                # List of lists; recurse.
-                return [_encode_vector(item) for item in data]
-            elif isinstance(data[0], float):
-                # List of floats; encode to base64.
-                return b64encode_vector(cast(List[float], data))
+        if len(data) == 0:
+            return data
+        first = data[0]
+        if (
+            isinstance(first, float)
+            or (isinstance(first, int) and not isinstance(first, bool))
+            or (is_numpy(first) and cast(Any, first).ndim == 0)
+        ):
+            # A vector of numbers, including ints and NumPy scalars; encode to base64.
+            try:
+                return b64encode_vector(data)
+            except struct.error:
+                # Not all numbers; let the API report the error.
+                return data
+        if isinstance(first, (list, tuple, str)) or first is None or is_numpy(first):
+            # A column of vectors (or of already-encoded strings or nulls); recurse.
+            return [_encode_vector(item) for item in data]
+    elif is_numpy(data):
+        return b64encode_ndarray(data)
     # Something else; return it as is.
     return data
 

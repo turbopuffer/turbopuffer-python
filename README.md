@@ -544,6 +544,26 @@ for row in result.raw_rows or []:
 
 Treat the dictionaries as read-only, since `rows` is built from them if it's accessed later.
 
+### Vectors
+
+Writes send vectors to the API as base64-encoded little-endian `f32`s, which is smaller and faster than JSON numbers. This happens automatically in upserts for `vector` and any attribute with `ann` set in the write's `schema`, whether the vector is a list of numbers or a NumPy array (a 1-D array per vector, or a 2-D array for a whole column).
+
+Queries return vectors as lists of floats by default. Pass `vector_encoding="base64"` for smaller responses, then decode each vector with `decode_vector`, passing the vector's type from the schema (`"f16"` or `"i8"`) if it isn't `f32`. `decode_vector_numpy` returns a NumPy array instead:
+
+```py
+from turbopuffer.lib.vector import decode_vector
+
+result = ns.query(
+    rank_by=("vector", "ANN", [0.1, 0.2]),
+    top_k=10,
+    include_attributes=["vector"],
+    vector_encoding="base64",
+)
+for row in result.rows or []:
+    if row.vector is not None:
+        print(row.id, decode_vector(row.vector))
+```
+
 ## Versioning
 
 This package generally follows [SemVer](https://semver.org/spec/v2.0.0.html) conventions, though certain backwards-incompatible changes may be released as minor versions:
