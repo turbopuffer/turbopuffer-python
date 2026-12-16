@@ -1,5 +1,6 @@
 # File generated from our OpenAPI spec by Stainless. See CONTRIBUTING.md for details.
 
+from typing import Optional
 from typing_extensions import Literal
 
 from .._models import BaseModel
@@ -15,6 +16,9 @@ class Detail(BaseModel):
 
     status: Literal["error"]
     """The status of the request."""
+
+    help_url: Optional[str] = None
+    """A link to the docs page that explains the error. Only present on some errors."""
 
 
 class OperationError(BaseModel):
