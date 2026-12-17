@@ -25,7 +25,7 @@ class Running(BaseModel):
     May be absent, and its format may change.
     """
 
-    progress_percent: Optional[int] = None
+    progress_percent: Optional[float] = None
     """Percentage of work completed. May be absent."""
 
 
