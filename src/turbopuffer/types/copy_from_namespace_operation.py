@@ -14,22 +14,22 @@ __all__ = ["CopyFromNamespaceOperation", "Running", "Finished"]
 class Running(BaseModel):
     """The copy is still in progress."""
 
-    token: str
-    """The token to use when polling the operation."""
-
     start_time: datetime
     """The time at which the operation started."""
 
     status: Literal["running"]
 
-    type: str
-    """The kind of operation identified by the token."""
+    token: Optional[str] = None
+    """The token to use when polling the operation."""
 
     progress: Optional[str] = None
     """A freeform description of the operation's progress.
 
     May be absent, and its format may change.
     """
+
+    type: Optional[str] = None
+    """The kind of operation identified by the token."""
 
 
 class Finished(BaseModel):
