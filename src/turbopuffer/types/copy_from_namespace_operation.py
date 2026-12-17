@@ -35,9 +35,6 @@ class Running(BaseModel):
 class Finished(BaseModel):
     """The copy has finished, successfully or not."""
 
-    token: str
-    """The token to use when polling the operation."""
-
     finish_time: datetime
     """The time at which the operation finished."""
 
@@ -49,7 +46,10 @@ class Finished(BaseModel):
 
     status: Literal["finished"]
 
-    type: str
+    token: Optional[str] = None
+    """The token to use when polling the operation."""
+
+    type: Optional[str] = None
     """The kind of operation identified by the token."""
 
 
