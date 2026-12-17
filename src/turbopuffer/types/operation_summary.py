@@ -26,3 +26,9 @@ class OperationSummary(BaseModel):
 
     finish_time: Optional[datetime] = None
     """The time at which the operation finished. Only present for finished operations."""
+
+    progress: Optional[str] = None
+    """A freeform description of the operation's progress.
+
+    Only running operations may include this field, and its format may change.
+    """
