@@ -1,5 +1,18 @@
 # Changelog
 
+## [3.4.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.3.0...v3.4.0) (2026-12-15)
+
+
+### Features
+
+* base64-encode numpy arrays and int vectors in upserts ([#308](https://github.com/turbopuffer/turbopuffer-python/issues/308)) ([35443e0](https://github.com/turbopuffer/turbopuffer-python/commit/35443e004921df5c0fa924db6c01b930adc162c3))
+* spec: fill in and fix OpenAPI descriptions, and lint for missing ones ([7bc3b06](https://github.com/turbopuffer/turbopuffer-python/commit/7bc3b06afe9bac852a352c0c1b303fab73fff2ed))
+
+
+### Performance Improvements
+
+* skip the deep walk of write bodies in the request transform ([#309](https://github.com/turbopuffer/turbopuffer-python/issues/309)) ([c588e3d](https://github.com/turbopuffer/turbopuffer-python/commit/c588e3dabc113e7e804b52c94006fd37451342e1))
+
 ## [3.3.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.2.3...v3.3.0) (2026-12-14)
 
 
