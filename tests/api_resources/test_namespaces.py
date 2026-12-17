@@ -296,59 +296,6 @@ class TestNamespaces:
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
-    def test_method_list_operations(self, client: Turbopuffer) -> None:
-        namespace = client.namespaces.list_operations(
-            namespace="namespace",
-        )
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    def test_method_list_operations_with_all_params(self, client: Turbopuffer) -> None:
-        namespace = client.namespaces.list_operations(
-            namespace="namespace",
-            cursor="cursor",
-            page_size=1,
-        )
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    def test_raw_response_list_operations(self, client: Turbopuffer) -> None:
-
-        response = client.namespaces.with_raw_response.list_operations(
-            namespace="namespace",
-        )
-
-        assert response.is_closed is True
-        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
-        namespace = response.parse()
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    def test_streaming_response_list_operations(self, client: Turbopuffer) -> None:
-        with client.namespaces.with_streaming_response.list_operations(
-            namespace="namespace",
-        ) as response:
-            assert not response.is_closed
-            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
-
-            namespace = response.parse()
-            assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
-
-        assert cast(Any, response.is_closed) is True
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    def test_path_params_list_operations(self, client: Turbopuffer) -> None:
-        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
-            client.namespaces.with_raw_response.list_operations(
-                namespace="",
-            )
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
     def test_method_metadata(self, client: Turbopuffer) -> None:
         namespace = client.namespaces.metadata(
             namespace="namespace",
@@ -463,6 +410,59 @@ class TestNamespaces:
             client.namespaces.with_raw_response.multi_query(
                 namespace="",
                 queries=[{}],
+            )
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_method_operations(self, client: Turbopuffer) -> None:
+        namespace = client.namespaces.operations(
+            namespace="namespace",
+        )
+        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_method_operations_with_all_params(self, client: Turbopuffer) -> None:
+        namespace = client.namespaces.operations(
+            namespace="namespace",
+            cursor="cursor",
+            page_size=1,
+        )
+        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_raw_response_operations(self, client: Turbopuffer) -> None:
+
+        response = client.namespaces.with_raw_response.operations(
+            namespace="namespace",
+        )
+
+        assert response.is_closed is True
+        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+        namespace = response.parse()
+        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_streaming_response_operations(self, client: Turbopuffer) -> None:
+        with client.namespaces.with_streaming_response.operations(
+            namespace="namespace",
+        ) as response:
+            assert not response.is_closed
+            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+
+            namespace = response.parse()
+            assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+
+        assert cast(Any, response.is_closed) is True
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_path_params_operations(self, client: Turbopuffer) -> None:
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
+            client.namespaces.with_raw_response.operations(
+                namespace="",
             )
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
@@ -1217,59 +1217,6 @@ class TestAsyncNamespaces:
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
-    async def test_method_list_operations(self, async_client: AsyncTurbopuffer) -> None:
-        namespace = await async_client.namespaces.list_operations(
-            namespace="namespace",
-        )
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    async def test_method_list_operations_with_all_params(self, async_client: AsyncTurbopuffer) -> None:
-        namespace = await async_client.namespaces.list_operations(
-            namespace="namespace",
-            cursor="cursor",
-            page_size=1,
-        )
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    async def test_raw_response_list_operations(self, async_client: AsyncTurbopuffer) -> None:
-
-        response = await async_client.namespaces.with_raw_response.list_operations(
-            namespace="namespace",
-        )
-
-        assert response.is_closed is True
-        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
-        namespace = await response.parse()
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    async def test_streaming_response_list_operations(self, async_client: AsyncTurbopuffer) -> None:
-        async with async_client.namespaces.with_streaming_response.list_operations(
-            namespace="namespace",
-        ) as response:
-            assert not response.is_closed
-            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
-
-            namespace = await response.parse()
-            assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
-
-        assert cast(Any, response.is_closed) is True
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
-    async def test_path_params_list_operations(self, async_client: AsyncTurbopuffer) -> None:
-        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
-            await async_client.namespaces.with_raw_response.list_operations(
-                namespace="",
-            )
-
-    @pytest.mark.skip(reason="Mock server tests are disabled")
-    @parametrize
     async def test_method_metadata(self, async_client: AsyncTurbopuffer) -> None:
         namespace = await async_client.namespaces.metadata(
             namespace="namespace",
@@ -1384,6 +1331,59 @@ class TestAsyncNamespaces:
             await async_client.namespaces.with_raw_response.multi_query(
                 namespace="",
                 queries=[{}],
+            )
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_method_operations(self, async_client: AsyncTurbopuffer) -> None:
+        namespace = await async_client.namespaces.operations(
+            namespace="namespace",
+        )
+        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_method_operations_with_all_params(self, async_client: AsyncTurbopuffer) -> None:
+        namespace = await async_client.namespaces.operations(
+            namespace="namespace",
+            cursor="cursor",
+            page_size=1,
+        )
+        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_raw_response_operations(self, async_client: AsyncTurbopuffer) -> None:
+
+        response = await async_client.namespaces.with_raw_response.operations(
+            namespace="namespace",
+        )
+
+        assert response.is_closed is True
+        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+        namespace = await response.parse()
+        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_streaming_response_operations(self, async_client: AsyncTurbopuffer) -> None:
+        async with async_client.namespaces.with_streaming_response.operations(
+            namespace="namespace",
+        ) as response:
+            assert not response.is_closed
+            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+
+            namespace = await response.parse()
+            assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+
+        assert cast(Any, response.is_closed) is True
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_path_params_operations(self, async_client: AsyncTurbopuffer) -> None:
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
+            await async_client.namespaces.with_raw_response.operations(
+                namespace="",
             )
 
     @pytest.mark.skip(reason="Mock server tests are disabled")

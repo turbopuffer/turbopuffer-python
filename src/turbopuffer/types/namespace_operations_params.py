@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing_extensions import TypedDict
 
-__all__ = ["NamespaceListOperationsParams"]
+__all__ = ["NamespaceOperationsParams"]
 
 
-class NamespaceListOperationsParams(TypedDict, total=False):
+class NamespaceOperationsParams(TypedDict, total=False):
     namespace: str
 
     cursor: str

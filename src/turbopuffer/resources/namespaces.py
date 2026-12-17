@@ -16,11 +16,11 @@ from ..types import (
     namespace_write_params,
     namespace_recall_params,
     namespace_copy_from_params,
+    namespace_operations_params,
     namespace_branch_from_params,
     namespace_multi_query_params,
     namespace_explain_query_params,
     namespace_update_schema_params,
-    namespace_list_operations_params,
     namespace_start_copy_from_params,
     namespace_update_metadata_params,
 )
@@ -370,60 +370,6 @@ class NamespacesResource(SyncAPIResource):
             cast_to=NamespaceHintCacheWarmResponse,
         )
 
-    def list_operations(
-        self,
-        *,
-        namespace: str | None = None,
-        cursor: str | Omit = omit,
-        page_size: int | Omit = omit,
-        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
-        # The extra values given here take precedence over values defined on the client or passed to this method.
-        extra_headers: Headers | None = None,
-        extra_query: Query | None = None,
-        extra_body: Body | None = None,
-        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> SyncOperationPage[OperationSummary]:
-        """
-        List running and recently finished asynchronous operations in a namespace,
-        ordered by start time. Requires an API key with admin permissions. Poll an
-        individual operation by token for progress and results.
-
-        Args:
-          cursor: Pass next_cursor from the previous response to retrieve the next page.
-
-          page_size: The maximum number of operations to return per page.
-
-          extra_headers: Send extra headers
-
-          extra_query: Add additional query parameters to the request
-
-          extra_body: Add additional JSON properties to the request
-
-          timeout: Override the client-level default timeout for this request, in seconds
-        """
-        if namespace is None:
-            namespace = self._client._get_default_namespace_path_param()
-        if not namespace:
-            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
-        return self._get_api_list(
-            path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
-            page=SyncOperationPage[OperationSummary],
-            options=make_request_options(
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                query=maybe_transform(
-                    {
-                        "cursor": cursor,
-                        "page_size": page_size,
-                    },
-                    namespace_list_operations_params.NamespaceListOperationsParams,
-                ),
-            ),
-            model=OperationSummary,
-        )
-
     def metadata(
         self,
         *,
@@ -525,6 +471,60 @@ class NamespacesResource(SyncAPIResource):
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
             cast_to=NamespaceMultiQueryResponse,
+        )
+
+    def operations(
+        self,
+        *,
+        namespace: str | None = None,
+        cursor: str | Omit = omit,
+        page_size: int | Omit = omit,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> SyncOperationPage[OperationSummary]:
+        """
+        List running and recently finished asynchronous operations in a namespace,
+        ordered by start time. Requires an API key with admin permissions. Poll an
+        individual operation by token for progress and results.
+
+        Args:
+          cursor: Pass next_cursor from the previous response to retrieve the next page.
+
+          page_size: The maximum number of operations to return per page.
+
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        return self._get_api_list(
+            path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
+            page=SyncOperationPage[OperationSummary],
+            options=make_request_options(
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                query=maybe_transform(
+                    {
+                        "cursor": cursor,
+                        "page_size": page_size,
+                    },
+                    namespace_operations_params.NamespaceOperationsParams,
+                ),
+            ),
+            model=OperationSummary,
         )
 
     def poll_copy_from(
@@ -1420,60 +1420,6 @@ class AsyncNamespacesResource(AsyncAPIResource):
             cast_to=NamespaceHintCacheWarmResponse,
         )
 
-    def list_operations(
-        self,
-        *,
-        namespace: str | None = None,
-        cursor: str | Omit = omit,
-        page_size: int | Omit = omit,
-        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
-        # The extra values given here take precedence over values defined on the client or passed to this method.
-        extra_headers: Headers | None = None,
-        extra_query: Query | None = None,
-        extra_body: Body | None = None,
-        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> AsyncPaginator[OperationSummary, AsyncOperationPage[OperationSummary]]:
-        """
-        List running and recently finished asynchronous operations in a namespace,
-        ordered by start time. Requires an API key with admin permissions. Poll an
-        individual operation by token for progress and results.
-
-        Args:
-          cursor: Pass next_cursor from the previous response to retrieve the next page.
-
-          page_size: The maximum number of operations to return per page.
-
-          extra_headers: Send extra headers
-
-          extra_query: Add additional query parameters to the request
-
-          extra_body: Add additional JSON properties to the request
-
-          timeout: Override the client-level default timeout for this request, in seconds
-        """
-        if namespace is None:
-            namespace = self._client._get_default_namespace_path_param()
-        if not namespace:
-            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
-        return self._get_api_list(
-            path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
-            page=AsyncOperationPage[OperationSummary],
-            options=make_request_options(
-                extra_headers=extra_headers,
-                extra_query=extra_query,
-                extra_body=extra_body,
-                timeout=timeout,
-                query=maybe_transform(
-                    {
-                        "cursor": cursor,
-                        "page_size": page_size,
-                    },
-                    namespace_list_operations_params.NamespaceListOperationsParams,
-                ),
-            ),
-            model=OperationSummary,
-        )
-
     async def metadata(
         self,
         *,
@@ -1575,6 +1521,60 @@ class AsyncNamespacesResource(AsyncAPIResource):
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
             cast_to=NamespaceMultiQueryResponse,
+        )
+
+    def operations(
+        self,
+        *,
+        namespace: str | None = None,
+        cursor: str | Omit = omit,
+        page_size: int | Omit = omit,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> AsyncPaginator[OperationSummary, AsyncOperationPage[OperationSummary]]:
+        """
+        List running and recently finished asynchronous operations in a namespace,
+        ordered by start time. Requires an API key with admin permissions. Poll an
+        individual operation by token for progress and results.
+
+        Args:
+          cursor: Pass next_cursor from the previous response to retrieve the next page.
+
+          page_size: The maximum number of operations to return per page.
+
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        return self._get_api_list(
+            path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
+            page=AsyncOperationPage[OperationSummary],
+            options=make_request_options(
+                extra_headers=extra_headers,
+                extra_query=extra_query,
+                extra_body=extra_body,
+                timeout=timeout,
+                query=maybe_transform(
+                    {
+                        "cursor": cursor,
+                        "page_size": page_size,
+                    },
+                    namespace_operations_params.NamespaceOperationsParams,
+                ),
+            ),
+            model=OperationSummary,
         )
 
     async def poll_copy_from(
@@ -2191,14 +2191,14 @@ class NamespacesResourceWithRawResponse:
         self.hint_cache_warm = to_raw_response_wrapper(
             namespaces.hint_cache_warm,
         )
-        self.list_operations = to_raw_response_wrapper(
-            namespaces.list_operations,
-        )
         self.metadata = to_raw_response_wrapper(
             namespaces.metadata,
         )
         self.multi_query = to_raw_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operations = to_raw_response_wrapper(
+            namespaces.operations,
         )
         self.poll_copy_from = to_raw_response_wrapper(
             namespaces.poll_copy_from,
@@ -2245,14 +2245,14 @@ class AsyncNamespacesResourceWithRawResponse:
         self.hint_cache_warm = async_to_raw_response_wrapper(
             namespaces.hint_cache_warm,
         )
-        self.list_operations = async_to_raw_response_wrapper(
-            namespaces.list_operations,
-        )
         self.metadata = async_to_raw_response_wrapper(
             namespaces.metadata,
         )
         self.multi_query = async_to_raw_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operations = async_to_raw_response_wrapper(
+            namespaces.operations,
         )
         self.poll_copy_from = async_to_raw_response_wrapper(
             namespaces.poll_copy_from,
@@ -2299,14 +2299,14 @@ class NamespacesResourceWithStreamingResponse:
         self.hint_cache_warm = to_streamed_response_wrapper(
             namespaces.hint_cache_warm,
         )
-        self.list_operations = to_streamed_response_wrapper(
-            namespaces.list_operations,
-        )
         self.metadata = to_streamed_response_wrapper(
             namespaces.metadata,
         )
         self.multi_query = to_streamed_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operations = to_streamed_response_wrapper(
+            namespaces.operations,
         )
         self.poll_copy_from = to_streamed_response_wrapper(
             namespaces.poll_copy_from,
@@ -2353,14 +2353,14 @@ class AsyncNamespacesResourceWithStreamingResponse:
         self.hint_cache_warm = async_to_streamed_response_wrapper(
             namespaces.hint_cache_warm,
         )
-        self.list_operations = async_to_streamed_response_wrapper(
-            namespaces.list_operations,
-        )
         self.metadata = async_to_streamed_response_wrapper(
             namespaces.metadata,
         )
         self.multi_query = async_to_streamed_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operations = async_to_streamed_response_wrapper(
+            namespaces.operations,
         )
         self.poll_copy_from = async_to_streamed_response_wrapper(
             namespaces.poll_copy_from,
