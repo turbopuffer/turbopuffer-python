@@ -73,7 +73,9 @@ class Pinning(PinningConfig):
 
 
 class NamespaceMetadata(BaseModel):
-    """Metadata about a namespace."""
+    """
+    Metadata about a namespace: its schema, size, timestamps, index status, and configuration.
+    """
 
     approx_logical_bytes: int
     """The approximate number of logical bytes in the namespace."""
@@ -94,7 +96,13 @@ class NamespaceMetadata(BaseModel):
     """The schema of the namespace."""
 
     updated_at: datetime
-    """The timestamp when the namespace was last modified by a write operation."""
+    """
+    The timestamp of the last write or schema change to the namespace, whichever is
+    later.
+    """
+
+    last_write_at: Optional[datetime] = None
+    """The timestamp of the last write to the namespace."""
 
     pinning: Optional[Pinning] = None
     """

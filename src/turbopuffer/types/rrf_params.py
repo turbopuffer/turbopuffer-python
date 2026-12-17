@@ -9,7 +9,7 @@ __all__ = ["RrfParams"]
 
 
 class RrfParams(TypedDict, total=False):
-    """Configuration options for RRF."""
+    """Configuration options for reciprocal rank fusion (RRF)."""
 
     rank_constant: int
     """RRF rank constant (`k`). Must be greater than zero. Defaults to `60`."""
