@@ -8,6 +8,7 @@ from .custom import *
 from .vector import Vector as Vector
 from .id_param import IDParam as IDParam
 from .language import Language as Language
+from .operation import Operation as Operation
 from .row_param import RowParam as RowParam
 from .tokenizer import Tokenizer as Tokenizer
 from .encryption import Encryption as Encryption
@@ -31,6 +32,7 @@ from .sharding_config import ShardingConfig as ShardingConfig
 from .vector_encoding import VectorEncoding as VectorEncoding
 from .encryption_param import EncryptionParam as EncryptionParam
 from .full_text_search import FullTextSearch as FullTextSearch
+from .operation_result import OperationResult as OperationResult
 from .aggregation_group import AggregationGroup as AggregationGroup
 from .namespace_summary import NamespaceSummary as NamespaceSummary
 from .operation_summary import OperationSummary as OperationSummary

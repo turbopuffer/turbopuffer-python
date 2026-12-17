@@ -37,6 +37,7 @@ from .._response import (
 from ..pagination import SyncOperationPage, AsyncOperationPage
 from .._base_client import AsyncPaginator, make_request_options
 from ..types.id_param import IDParam
+from ..types.operation import Operation
 from ..types.row_param import RowParam
 from ..types.columns_param import ColumnsParam
 from ..types.distance_metric import DistanceMetric
@@ -471,6 +472,45 @@ class NamespacesResource(SyncAPIResource):
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
             cast_to=NamespaceMultiQueryResponse,
+        )
+
+    def operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> Operation:
+        """
+        Retrieve the current status of an asynchronous operation and its result once it
+        finishes. See https://turbopuffer.com/docs/operations.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return self._get(
+            path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+            options=make_request_options(
+                extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+            ),
+            cast_to=Operation,
         )
 
     def operations(
@@ -1523,6 +1563,45 @@ class AsyncNamespacesResource(AsyncAPIResource):
             cast_to=NamespaceMultiQueryResponse,
         )
 
+    async def operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> Operation:
+        """
+        Retrieve the current status of an asynchronous operation and its result once it
+        finishes. See https://turbopuffer.com/docs/operations.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return await self._get(
+            path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+            options=make_request_options(
+                extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+            ),
+            cast_to=Operation,
+        )
+
     def operations(
         self,
         *,
@@ -2197,6 +2276,9 @@ class NamespacesResourceWithRawResponse:
         self.multi_query = to_raw_response_wrapper(
             namespaces.multi_query,
         )
+        self.operation = to_raw_response_wrapper(
+            namespaces.operation,
+        )
         self.operations = to_raw_response_wrapper(
             namespaces.operations,
         )
@@ -2250,6 +2332,9 @@ class AsyncNamespacesResourceWithRawResponse:
         )
         self.multi_query = async_to_raw_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operation = async_to_raw_response_wrapper(
+            namespaces.operation,
         )
         self.operations = async_to_raw_response_wrapper(
             namespaces.operations,
@@ -2305,6 +2390,9 @@ class NamespacesResourceWithStreamingResponse:
         self.multi_query = to_streamed_response_wrapper(
             namespaces.multi_query,
         )
+        self.operation = to_streamed_response_wrapper(
+            namespaces.operation,
+        )
         self.operations = to_streamed_response_wrapper(
             namespaces.operations,
         )
@@ -2358,6 +2446,9 @@ class AsyncNamespacesResourceWithStreamingResponse:
         )
         self.multi_query = async_to_streamed_response_wrapper(
             namespaces.multi_query,
+        )
+        self.operation = async_to_streamed_response_wrapper(
+            namespaces.operation,
         )
         self.operations = async_to_streamed_response_wrapper(
             namespaces.operations,
