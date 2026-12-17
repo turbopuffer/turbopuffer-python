@@ -43,7 +43,6 @@ from ..types.columns_param import ColumnsParam
 from ..types.distance_metric import DistanceMetric
 from ..types.vector_encoding import VectorEncoding
 from ..types.encryption_param import EncryptionParam
-from ..types.operation_summary import OperationSummary
 from ..types.namespace_metadata import NamespaceMetadata
 from ..types.rerank_model_params import RerankModelParams
 from ..types.sharding_config_param import ShardingConfigParam
@@ -525,11 +524,12 @@ class NamespacesResource(SyncAPIResource):
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> SyncOperationPage[OperationSummary]:
+    ) -> SyncOperationPage[Operation]:
         """
         List running and recently finished asynchronous operations in a namespace,
-        ordered by start time. Requires an API key with admin permissions. Poll an
-        individual operation by token for its result.
+        ordered by start time. Requires an API key with admin permissions. The list
+        omits the `result` field, even for finished operations. Poll an individual
+        operation by token for its result.
 
         Args:
           cursor: Pass next_cursor from the previous response to retrieve the next page.
@@ -550,7 +550,7 @@ class NamespacesResource(SyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return self._get_api_list(
             path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
-            page=SyncOperationPage[OperationSummary],
+            page=SyncOperationPage[Operation],
             options=make_request_options(
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -564,7 +564,7 @@ class NamespacesResource(SyncAPIResource):
                     namespace_operations_params.NamespaceOperationsParams,
                 ),
             ),
-            model=OperationSummary,
+            model=Operation,
         )
 
     def poll_copy_from(
@@ -1614,11 +1614,12 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> AsyncPaginator[OperationSummary, AsyncOperationPage[OperationSummary]]:
+    ) -> AsyncPaginator[Operation, AsyncOperationPage[Operation]]:
         """
         List running and recently finished asynchronous operations in a namespace,
-        ordered by start time. Requires an API key with admin permissions. Poll an
-        individual operation by token for its result.
+        ordered by start time. Requires an API key with admin permissions. The list
+        omits the `result` field, even for finished operations. Poll an individual
+        operation by token for its result.
 
         Args:
           cursor: Pass next_cursor from the previous response to retrieve the next page.
@@ -1639,7 +1640,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
             raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
         return self._get_api_list(
             path_template("/v1/namespaces/{namespace}/operations", namespace=namespace),
-            page=AsyncOperationPage[OperationSummary],
+            page=AsyncOperationPage[Operation],
             options=make_request_options(
                 extra_headers=extra_headers,
                 extra_query=extra_query,
@@ -1653,7 +1654,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     namespace_operations_params.NamespaceOperationsParams,
                 ),
             ),
-            model=OperationSummary,
+            model=Operation,
         )
 
     async def poll_copy_from(

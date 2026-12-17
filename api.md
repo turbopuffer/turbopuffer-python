@@ -52,7 +52,6 @@ from turbopuffer.types import (
     Operation,
     OperationError,
     OperationResult,
-    OperationSummary,
     PinningConfig,
     QueryBilling,
     QueryPerformance,
@@ -94,7 +93,7 @@ Methods:
 - <code title="get /v2/namespaces/{namespace}/metadata">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">metadata</a>(\*, namespace) -> <a href="./src/turbopuffer/types/namespace_metadata.py">NamespaceMetadata</a></code>
 - <code title="post /v2/namespaces/{namespace}/query?stainless_overload=multiQuery">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">multi_query</a>(\*, namespace, \*\*<a href="src/turbopuffer/types/namespace_multi_query_params.py">params</a>) -> <a href="./src/turbopuffer/types/namespace_multi_query_response.py">NamespaceMultiQueryResponse</a></code>
 - <code title="get /v1/namespaces/{namespace}/operations/{token}">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">operation</a>(token, \*, namespace) -> <a href="./src/turbopuffer/types/operation.py">Operation</a></code>
-- <code title="get /v1/namespaces/{namespace}/operations">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">operations</a>(\*, namespace, \*\*<a href="src/turbopuffer/types/namespace_operations_params.py">params</a>) -> <a href="./src/turbopuffer/types/operation_summary.py">SyncOperationPage[OperationSummary]</a></code>
+- <code title="get /v1/namespaces/{namespace}/operations">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">operations</a>(\*, namespace, \*\*<a href="src/turbopuffer/types/namespace_operations_params.py">params</a>) -> <a href="./src/turbopuffer/types/operation.py">SyncOperationPage[Operation]</a></code>
 - <code title="get /v1/namespaces/{namespace}/operations/{token}?stainless_overload=pollCopyFrom">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">poll_copy_from</a>(token, \*, namespace) -> <a href="./src/turbopuffer/types/copy_from_namespace_operation.py">CopyFromNamespaceOperation</a></code>
 - <code title="post /v2/namespaces/{namespace}/query">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">query</a>(\*, namespace, \*\*<a href="src/turbopuffer/types/namespace_query_params.py">params</a>) -> <a href="./src/turbopuffer/types/namespace_query_response.py">NamespaceQueryResponse</a></code>
 - <code title="post /v1/namespaces/{namespace}/_debug/recall">client.namespaces.<a href="./src/turbopuffer/resources/namespaces.py">recall</a>(\*, namespace, \*\*<a href="src/turbopuffer/types/namespace_recall_params.py">params</a>) -> <a href="./src/turbopuffer/types/namespace_recall_response.py">NamespaceRecallResponse</a></code>

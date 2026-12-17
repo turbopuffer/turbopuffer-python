@@ -11,7 +11,6 @@ from tests.utils import assert_matches_type
 from turbopuffer import Turbopuffer, AsyncTurbopuffer
 from turbopuffer.types import (
     Operation,
-    OperationSummary,
     NamespaceMetadata,
     NamespaceQueryResponse,
     NamespaceWriteResponse,
@@ -472,7 +471,7 @@ class TestNamespaces:
         namespace = client.namespaces.operations(
             namespace="namespace",
         )
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(SyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -482,7 +481,7 @@ class TestNamespaces:
             cursor="cursor",
             page_size=1,
         )
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(SyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -495,7 +494,7 @@ class TestNamespaces:
         assert response.is_closed is True
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
         namespace = response.parse()
-        assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(SyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -507,7 +506,7 @@ class TestNamespaces:
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
 
             namespace = response.parse()
-            assert_matches_type(SyncOperationPage[OperationSummary], namespace, path=["response"])
+            assert_matches_type(SyncOperationPage[Operation], namespace, path=["response"])
 
         assert cast(Any, response.is_closed) is True
 
@@ -1446,7 +1445,7 @@ class TestAsyncNamespaces:
         namespace = await async_client.namespaces.operations(
             namespace="namespace",
         )
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(AsyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -1456,7 +1455,7 @@ class TestAsyncNamespaces:
             cursor="cursor",
             page_size=1,
         )
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(AsyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -1469,7 +1468,7 @@ class TestAsyncNamespaces:
         assert response.is_closed is True
         assert response.http_request.headers.get("X-Stainless-Lang") == "python"
         namespace = await response.parse()
-        assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+        assert_matches_type(AsyncOperationPage[Operation], namespace, path=["response"])
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
     @parametrize
@@ -1481,7 +1480,7 @@ class TestAsyncNamespaces:
             assert response.http_request.headers.get("X-Stainless-Lang") == "python"
 
             namespace = await response.parse()
-            assert_matches_type(AsyncOperationPage[OperationSummary], namespace, path=["response"])
+            assert_matches_type(AsyncOperationPage[Operation], namespace, path=["response"])
 
         assert cast(Any, response.is_closed) is True
 

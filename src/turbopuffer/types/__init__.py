@@ -35,7 +35,6 @@ from .full_text_search import FullTextSearch as FullTextSearch
 from .operation_result import OperationResult as OperationResult
 from .aggregation_group import AggregationGroup as AggregationGroup
 from .namespace_summary import NamespaceSummary as NamespaceSummary
-from .operation_summary import OperationSummary as OperationSummary
 from .query_performance import QueryPerformance as QueryPerformance
 from .write_performance import WritePerformance as WritePerformance
 from .bm25_clause_params import Bm25ClauseParams as Bm25ClauseParams
