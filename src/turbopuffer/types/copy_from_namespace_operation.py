@@ -25,6 +25,12 @@ class Running(BaseModel):
     May be absent, and its format may change.
     """
 
+    progress_percent: Optional[float] = None
+    """A best-effort estimation of the percentage of work completed, from 0 to 100.
+
+    May not be present.
+    """
+
 
 class Finished(BaseModel):
     """The copy has finished, successfully or not."""
