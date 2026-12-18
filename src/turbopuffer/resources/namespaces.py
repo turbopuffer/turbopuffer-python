@@ -242,6 +242,7 @@ class NamespacesResource(SyncAPIResource):
         group_by: Iterable[GroupBy] | Omit = omit,
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_explain_query_params.Limit | Omit = omit,
+        max_distance: float | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
         top_k: int | Omit = omit,
@@ -283,6 +284,10 @@ class NamespacesResource(SyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
+          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
+              distance greater than `max_distance` are excluded. Supported only in v2 vector
+              queries.
+
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
@@ -317,6 +322,7 @@ class NamespacesResource(SyncAPIResource):
                     "group_by": group_by,
                     "include_attributes": include_attributes,
                     "limit": limit,
+                    "max_distance": max_distance,
                     "offset": offset,
                     "rank_by": rank_by,
                     "top_k": top_k,
@@ -532,6 +538,7 @@ class NamespacesResource(SyncAPIResource):
         group_by: Iterable[GroupBy] | Omit = omit,
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_query_params.Limit | Omit = omit,
+        max_distance: float | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
         rerank_by: RerankModelParams | Omit = omit,
@@ -576,6 +583,10 @@ class NamespacesResource(SyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
+          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
+              distance greater than `max_distance` are excluded. Supported only in v2 vector
+              queries.
+
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
@@ -612,6 +623,7 @@ class NamespacesResource(SyncAPIResource):
                     "group_by": group_by,
                     "include_attributes": include_attributes,
                     "limit": limit,
+                    "max_distance": max_distance,
                     "offset": offset,
                     "rank_by": rank_by,
                     "rerank_by": rerank_by,
@@ -1238,6 +1250,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         group_by: Iterable[GroupBy] | Omit = omit,
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_explain_query_params.Limit | Omit = omit,
+        max_distance: float | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
         top_k: int | Omit = omit,
@@ -1279,6 +1292,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
+          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
+              distance greater than `max_distance` are excluded. Supported only in v2 vector
+              queries.
+
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
@@ -1313,6 +1330,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     "group_by": group_by,
                     "include_attributes": include_attributes,
                     "limit": limit,
+                    "max_distance": max_distance,
                     "offset": offset,
                     "rank_by": rank_by,
                     "top_k": top_k,
@@ -1528,6 +1546,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         group_by: Iterable[GroupBy] | Omit = omit,
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_query_params.Limit | Omit = omit,
+        max_distance: float | Omit = omit,
         offset: int | Omit = omit,
         rank_by: RankBy | Omit = omit,
         rerank_by: RerankModelParams | Omit = omit,
@@ -1572,6 +1591,10 @@ class AsyncNamespacesResource(AsyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
+          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
+              distance greater than `max_distance` are excluded. Supported only in v2 vector
+              queries.
+
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
@@ -1608,6 +1631,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     "group_by": group_by,
                     "include_attributes": include_attributes,
                     "limit": limit,
+                    "max_distance": max_distance,
                     "offset": offset,
                     "rank_by": rank_by,
                     "rerank_by": rerank_by,
