@@ -99,6 +99,12 @@ class Query(TypedDict, total=False):
     retrieve before reranking.
     """
 
+    max_distance: float
+    """Maximum vector distance for returned results (inclusive).
+
+    Only for vector `rank_by`.
+    """
+
     offset: int
     """Number of documents to skip before returning results.
 
