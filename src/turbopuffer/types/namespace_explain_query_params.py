@@ -69,8 +69,7 @@ class NamespaceExplainQueryParams(TypedDict, total=False):
     max_distance: float
     """Maximum vector distance for returned results (inclusive).
 
-    Documents with a distance greater than `max_distance` are excluded. Supported
-    only in v2 vector queries.
+    Only for vector `rank_by`.
     """
 
     offset: int

@@ -284,9 +284,8 @@ class NamespacesResource(SyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
-          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
-              distance greater than `max_distance` are excluded. Supported only in v2 vector
-              queries.
+          max_distance: Maximum vector distance for returned results (inclusive). Only for vector
+              `rank_by`.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -583,9 +582,8 @@ class NamespacesResource(SyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
-          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
-              distance greater than `max_distance` are excluded. Supported only in v2 vector
-              queries.
+          max_distance: Maximum vector distance for returned results (inclusive). Only for vector
+              `rank_by`.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -1292,9 +1290,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
-          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
-              distance greater than `max_distance` are excluded. Supported only in v2 vector
-              queries.
+          max_distance: Maximum vector distance for returned results (inclusive). Only for vector
+              `rank_by`.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
@@ -1591,9 +1588,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
               how many documents share the same attribute values. With a model `rerank_by`,
               sets how many candidates to retrieve before reranking.
 
-          max_distance: Maximum vector distance for returned results (inclusive). Documents with a
-              distance greater than `max_distance` are excluded. Supported only in v2 vector
-              queries.
+          max_distance: Maximum vector distance for returned results (inclusive). Only for vector
+              `rank_by`.
 
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
