@@ -99,6 +99,13 @@ class Query(TypedDict, total=False):
     retrieve before reranking.
     """
 
+    max_distance: float
+    """Maximum vector distance for returned results (inclusive).
+
+    Documents with a distance greater than `max_distance` are excluded. Supported
+    only in v2 vector queries.
+    """
+
     offset: int
     """Number of documents to skip before returning results.
 
