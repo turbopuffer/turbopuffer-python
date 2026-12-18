@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.4.0...v3.5.0) (2026-12-18)
+
+
+### Features
+
+* docs: add an error responses page ([1302fda](https://github.com/turbopuffer/turbopuffer-python/commit/1302fdae60653e9aa9bc90e8c3007a9ca59ee9ad))
+* tpuf-engine: report percentage progress in `copy_from_namespace` ([7e2890e](https://github.com/turbopuffer/turbopuffer-python/commit/7e2890e89fde48aa8340b8707874497925548c40))
+
 ## [3.4.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.3.0...v3.4.0) (2026-12-15)
 
 
