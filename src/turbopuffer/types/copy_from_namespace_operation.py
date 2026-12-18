@@ -28,6 +28,12 @@ class Running(BaseModel):
     May be absent, and its format may change.
     """
 
+    progress_percent: Optional[float] = None
+    """A best-effort estimation of the percentage of work completed, from 0 to 100.
+
+    May not be present.
+    """
+
     type: Optional[str] = None
     """The kind of operation identified by the token."""
 

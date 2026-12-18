@@ -487,7 +487,8 @@ class NamespacesResource(SyncAPIResource):
     ) -> Operation:
         """
         Retrieve the current status of an asynchronous operation and its result once it
-        finishes. See https://turbopuffer.com/docs/operations.
+        finishes. Requires an API key with the `read` role. See
+        https://turbopuffer.com/docs/operations.
 
         Args:
           extra_headers: Send extra headers
@@ -1577,7 +1578,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
     ) -> Operation:
         """
         Retrieve the current status of an asynchronous operation and its result once it
-        finishes. See https://turbopuffer.com/docs/operations.
+        finishes. Requires an API key with the `read` role. See
+        https://turbopuffer.com/docs/operations.
 
         Args:
           extra_headers: Send extra headers

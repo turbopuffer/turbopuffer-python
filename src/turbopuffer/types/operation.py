@@ -34,6 +34,13 @@ class Operation(BaseModel):
     Only running operations may include this field, and its format may change.
     """
 
+    progress_percent: Optional[float] = None
+    """An estimate of the percentage of work completed, from 0 to 100.
+
+    Only some running operations report this field. Check `status` to determine
+    whether the operation has finished.
+    """
+
     result: Optional[OperationResult] = None
     """The result of the operation.
 
