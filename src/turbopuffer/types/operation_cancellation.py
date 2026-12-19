@@ -5,21 +5,21 @@ from typing_extensions import Literal, TypeAlias
 
 from .._models import BaseModel
 
-__all__ = ["CopyFromNamespaceCancellation", "Accepted", "Finished"]
+__all__ = ["OperationCancellation", "Accepted", "Finished"]
 
 
 class Accepted(BaseModel):
     """The cancellation request was accepted (HTTP 202)."""
 
     token: str
-    """The original copy token. Use it to poll for the final result."""
+    """The original operation token. Use it to poll for the final result."""
 
 
 class Finished(BaseModel):
-    """The copy had already finished (HTTP 200)."""
+    """The operation has already finished (HTTP 200)."""
 
     status: Literal["OK"]
-    """The cancellation request had no effect."""
+    """The operation may have succeeded, failed, or been cancelled."""
 
 
-CopyFromNamespaceCancellation: TypeAlias = Union[Accepted, Finished]
+OperationCancellation: TypeAlias = Union[Accepted, Finished]

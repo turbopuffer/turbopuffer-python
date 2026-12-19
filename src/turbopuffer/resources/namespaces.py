@@ -44,6 +44,7 @@ from ..types.namespace_metadata import NamespaceMetadata
 from ..types.rerank_model_params import RerankModelParams
 from ..types.sharding_config_param import ShardingConfigParam
 from ..types.attribute_schema_param import AttributeSchemaParam
+from ..types.operation_cancellation import OperationCancellation
 from ..types.include_attributes_param import IncludeAttributesParam
 from ..types.namespace_query_response import NamespaceQueryResponse
 from ..types.namespace_write_response import NamespaceWriteResponse
@@ -56,7 +57,6 @@ from ..types.copy_from_namespace_operation import CopyFromNamespaceOperation
 from ..types.namespace_delete_all_response import NamespaceDeleteAllResponse
 from ..types.namespace_branch_from_response import NamespaceBranchFromResponse
 from ..types.namespace_multi_query_response import NamespaceMultiQueryResponse
-from ..types.copy_from_namespace_cancellation import CopyFromNamespaceCancellation
 from ..types.namespace_explain_query_response import NamespaceExplainQueryResponse
 from ..types.namespace_update_schema_response import NamespaceUpdateSchemaResponse
 from ..types.namespace_hint_cache_warm_response import NamespaceHintCacheWarmResponse
@@ -144,12 +144,12 @@ class NamespacesResource(SyncAPIResource):
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> CopyFromNamespaceCancellation:
+    ) -> OperationCancellation:
         """Request cancellation of an asynchronous copy.
 
         Only `copy_from_namespace`
-        supports cancellation. Requires write access to the destination namespace. Poll
-        with the same token to check the outcome. A cancelled copy has
+        supports cancellation currently. Requires write access to the destination
+        namespace. Poll with the same token to check the outcome. A cancelled copy has
         `result.error.status_code` set to 410. The copy can still succeed if it finishes
         before cancellation takes effect. Cancellation does not undo committed writes or
         their charges.
@@ -170,7 +170,7 @@ class NamespacesResource(SyncAPIResource):
         if not token:
             raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
         return cast(
-            CopyFromNamespaceCancellation,
+            OperationCancellation,
             self._delete(
                 path_template(
                     "/v1/namespaces/{namespace}/operations/{token}?stainless_overload=cancelCopyFrom",
@@ -181,7 +181,57 @@ class NamespacesResource(SyncAPIResource):
                     extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
                 ),
                 cast_to=cast(
-                    Any, CopyFromNamespaceCancellation
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
+        )
+
+    def cancel_operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous operation.
+
+        Requires write access to the
+        namespace. Currently, only `copy_from_namespace` supports cancellation. Other
+        operation types return HTTP 400. The operation can finish before cancellation
+        takes effect. Poll with the same token until `status` is `finished`. If the
+        operation was cancelled, `result.error.status_code` is 410. Cancellation does
+        not undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#cancelling-an-operation.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            self._delete(
+                path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
                 ),  # Union types cannot be passed in as arguments in the type system
             ),
         )
@@ -1193,12 +1243,12 @@ class AsyncNamespacesResource(AsyncAPIResource):
         extra_query: Query | None = None,
         extra_body: Body | None = None,
         timeout: float | httpx2.Timeout | None | NotGiven = not_given,
-    ) -> CopyFromNamespaceCancellation:
+    ) -> OperationCancellation:
         """Request cancellation of an asynchronous copy.
 
         Only `copy_from_namespace`
-        supports cancellation. Requires write access to the destination namespace. Poll
-        with the same token to check the outcome. A cancelled copy has
+        supports cancellation currently. Requires write access to the destination
+        namespace. Poll with the same token to check the outcome. A cancelled copy has
         `result.error.status_code` set to 410. The copy can still succeed if it finishes
         before cancellation takes effect. Cancellation does not undo committed writes or
         their charges.
@@ -1219,7 +1269,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         if not token:
             raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
         return cast(
-            CopyFromNamespaceCancellation,
+            OperationCancellation,
             await self._delete(
                 path_template(
                     "/v1/namespaces/{namespace}/operations/{token}?stainless_overload=cancelCopyFrom",
@@ -1230,7 +1280,57 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
                 ),
                 cast_to=cast(
-                    Any, CopyFromNamespaceCancellation
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
+        )
+
+    async def cancel_operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous operation.
+
+        Requires write access to the
+        namespace. Currently, only `copy_from_namespace` supports cancellation. Other
+        operation types return HTTP 400. The operation can finish before cancellation
+        takes effect. Poll with the same token until `status` is `finished`. If the
+        operation was cancelled, `result.error.status_code` is 410. Cancellation does
+        not undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#cancelling-an-operation.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            await self._delete(
+                path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
                 ),  # Union types cannot be passed in as arguments in the type system
             ),
         )
@@ -2178,6 +2278,9 @@ class NamespacesResourceWithRawResponse:
         self.cancel_copy_from = to_raw_response_wrapper(
             namespaces.cancel_copy_from,
         )
+        self.cancel_operation = to_raw_response_wrapper(
+            namespaces.cancel_operation,
+        )
         self.copy_from = to_raw_response_wrapper(
             namespaces.copy_from,
         )
@@ -2231,6 +2334,9 @@ class AsyncNamespacesResourceWithRawResponse:
         )
         self.cancel_copy_from = async_to_raw_response_wrapper(
             namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = async_to_raw_response_wrapper(
+            namespaces.cancel_operation,
         )
         self.copy_from = async_to_raw_response_wrapper(
             namespaces.copy_from,
@@ -2286,6 +2392,9 @@ class NamespacesResourceWithStreamingResponse:
         self.cancel_copy_from = to_streamed_response_wrapper(
             namespaces.cancel_copy_from,
         )
+        self.cancel_operation = to_streamed_response_wrapper(
+            namespaces.cancel_operation,
+        )
         self.copy_from = to_streamed_response_wrapper(
             namespaces.copy_from,
         )
@@ -2339,6 +2448,9 @@ class AsyncNamespacesResourceWithStreamingResponse:
         )
         self.cancel_copy_from = async_to_streamed_response_wrapper(
             namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = async_to_streamed_response_wrapper(
+            namespaces.cancel_operation,
         )
         self.copy_from = async_to_streamed_response_wrapper(
             namespaces.copy_from,
