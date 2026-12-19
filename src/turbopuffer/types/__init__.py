@@ -7,6 +7,7 @@ from .row import Row as Row
 from .vector import Vector as Vector
 from .id_param import IDParam as IDParam
 from .language import Language as Language
+from .operation import Operation as Operation
 from .row_param import RowParam as RowParam
 from .tokenizer import Tokenizer as Tokenizer
 from .encryption import Encryption as Encryption
@@ -30,6 +31,7 @@ from .sharding_config import ShardingConfig as ShardingConfig
 from .vector_encoding import VectorEncoding as VectorEncoding
 from .encryption_param import EncryptionParam as EncryptionParam
 from .full_text_search import FullTextSearch as FullTextSearch
+from .operation_result import OperationResult as OperationResult
 from .aggregation_group import AggregationGroup as AggregationGroup
 from .namespace_summary import NamespaceSummary as NamespaceSummary
 from .query_performance import QueryPerformance as QueryPerformance
@@ -62,6 +64,7 @@ from .namespace_schema_response import NamespaceSchemaResponse as NamespaceSchem
 from .copy_from_namespace_params import CopyFromNamespaceParams as CopyFromNamespaceParams
 from .namespace_copy_from_params import NamespaceCopyFromParams as NamespaceCopyFromParams
 from .attribute_schema_drop_param import AttributeSchemaDropParam as AttributeSchemaDropParam
+from .namespace_operations_params import NamespaceOperationsParams as NamespaceOperationsParams
 from .attribute_embed_config_param import AttributeEmbedConfigParam as AttributeEmbedConfigParam
 from .branch_from_namespace_params import BranchFromNamespaceParams as BranchFromNamespaceParams
 from .namespace_branch_from_params import NamespaceBranchFromParams as NamespaceBranchFromParams
