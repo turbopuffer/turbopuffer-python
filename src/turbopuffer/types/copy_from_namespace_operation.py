@@ -19,6 +19,9 @@ class Running(BaseModel):
 
     status: Literal["running"]
 
+    token: Optional[str] = None
+    """The token to use when polling the operation."""
+
     progress: Optional[str] = None
     """A freeform description of the operation's progress.
 
@@ -30,6 +33,9 @@ class Running(BaseModel):
 
     May not be present.
     """
+
+    type: Optional[str] = None
+    """The kind of operation. Always copy_from_namespace for copies."""
 
 
 class Finished(BaseModel):
@@ -45,6 +51,12 @@ class Finished(BaseModel):
     """The time at which the operation started."""
 
     status: Literal["finished"]
+
+    token: Optional[str] = None
+    """The token to use when polling the operation."""
+
+    type: Optional[str] = None
+    """The kind of operation. Always copy_from_namespace for copies."""
 
 
 CopyFromNamespaceOperation: TypeAlias = Annotated[Union[Running, Finished], PropertyInfo(discriminator="status")]
