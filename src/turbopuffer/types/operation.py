@@ -16,14 +16,14 @@ class Operation(BaseModel):
     token: str
     """The token to use when polling the operation."""
 
-    start_time: datetime
-    """The time at which the operation started."""
-
     status: Literal["running", "finished"]
     """The last recorded status. Finished operations may have succeeded or failed."""
 
     type: str
-    """The kind of operation, such as copy_from_namespace or recall."""
+    """The kind of operation, such as copy_from_namespace or recall.
+
+    New types may be added in the future.
+    """
 
     finish_time: Optional[datetime] = None
     """The time at which the operation finished. Only present for finished operations."""
@@ -46,3 +46,6 @@ class Operation(BaseModel):
 
     Only included when polling a finished operation by token.
     """
+
+    start_time: Optional[datetime] = None
+    """The time at which the operation started."""

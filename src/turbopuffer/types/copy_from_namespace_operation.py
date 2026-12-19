@@ -35,7 +35,7 @@ class Running(BaseModel):
     """
 
     type: Optional[str] = None
-    """The kind of operation identified by the token."""
+    """The kind of operation. Always copy_from_namespace for copies."""
 
 
 class Finished(BaseModel):
@@ -56,7 +56,7 @@ class Finished(BaseModel):
     """The token to use when polling the operation."""
 
     type: Optional[str] = None
-    """The kind of operation identified by the token."""
+    """The kind of operation. Always copy_from_namespace for copies."""
 
 
 CopyFromNamespaceOperation: TypeAlias = Annotated[Union[Running, Finished], PropertyInfo(discriminator="status")]
