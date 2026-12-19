@@ -20,6 +20,7 @@ from turbopuffer.types import (
     NamespaceDeleteAllResponse,
     NamespaceBranchFromResponse,
     NamespaceMultiQueryResponse,
+    CopyFromNamespaceCancellation,
     NamespaceExplainQueryResponse,
     NamespaceUpdateSchemaResponse,
     NamespaceHintCacheWarmResponse,
@@ -77,6 +78,59 @@ class TestNamespaces:
             client.namespaces.with_raw_response.branch_from(
                 namespace="",
                 source_namespace="source_namespace",
+            )
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_method_cancel_copy_from(self, client: Turbopuffer) -> None:
+        namespace = client.namespaces.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        )
+        assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_raw_response_cancel_copy_from(self, client: Turbopuffer) -> None:
+
+        response = client.namespaces.with_raw_response.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        )
+
+        assert response.is_closed is True
+        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+        namespace = response.parse()
+        assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_streaming_response_cancel_copy_from(self, client: Turbopuffer) -> None:
+        with client.namespaces.with_streaming_response.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        ) as response:
+            assert not response.is_closed
+            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+
+            namespace = response.parse()
+            assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+        assert cast(Any, response.is_closed) is True
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    def test_path_params_cancel_copy_from(self, client: Turbopuffer) -> None:
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
+            client.namespaces.with_raw_response.cancel_copy_from(
+                token="token",
+                namespace="",
+            )
+
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `token` but received ''"):
+            client.namespaces.with_raw_response.cancel_copy_from(
+                token="",
+                namespace="namespace",
             )
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
@@ -945,6 +999,59 @@ class TestAsyncNamespaces:
             await async_client.namespaces.with_raw_response.branch_from(
                 namespace="",
                 source_namespace="source_namespace",
+            )
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_method_cancel_copy_from(self, async_client: AsyncTurbopuffer) -> None:
+        namespace = await async_client.namespaces.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        )
+        assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_raw_response_cancel_copy_from(self, async_client: AsyncTurbopuffer) -> None:
+
+        response = await async_client.namespaces.with_raw_response.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        )
+
+        assert response.is_closed is True
+        assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+        namespace = await response.parse()
+        assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_streaming_response_cancel_copy_from(self, async_client: AsyncTurbopuffer) -> None:
+        async with async_client.namespaces.with_streaming_response.cancel_copy_from(
+            token="token",
+            namespace="namespace",
+        ) as response:
+            assert not response.is_closed
+            assert response.http_request.headers.get("X-Stainless-Lang") == "python"
+
+            namespace = await response.parse()
+            assert_matches_type(CopyFromNamespaceCancellation, namespace, path=["response"])
+
+        assert cast(Any, response.is_closed) is True
+
+    @pytest.mark.skip(reason="Mock server tests are disabled")
+    @parametrize
+    async def test_path_params_cancel_copy_from(self, async_client: AsyncTurbopuffer) -> None:
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `namespace` but received ''"):
+            await async_client.namespaces.with_raw_response.cancel_copy_from(
+                token="token",
+                namespace="",
+            )
+
+        with pytest.raises(ValueError, match=r"Expected a non-empty value for `token` but received ''"):
+            await async_client.namespaces.with_raw_response.cancel_copy_from(
+                token="",
+                namespace="namespace",
             )
 
     @pytest.mark.skip(reason="Mock server tests are disabled")
