@@ -27,6 +27,12 @@ class LimitParam(TypedDict, total=False):
     total: Required[int]
     """Limits the total number of documents returned."""
 
+    max_distance: float
+    """Maximum vector distance for returned results (inclusive).
+
+    Only for vector `rank_by`.
+    """
+
     per: Per
     """
     Limits the number of documents with the same value for a set of attributes (the
