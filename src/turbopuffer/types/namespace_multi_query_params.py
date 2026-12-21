@@ -105,6 +105,9 @@ class Query(TypedDict, total=False):
     Supported only in v2 queries with an explicit `rank_by` and `top_k` or `limit`.
     """
 
+    order_by: object
+    """Alias of `rank_by`. Only one of the two can be set."""
+
     rank_by: object
     """How to rank the documents in the namespace."""
 
