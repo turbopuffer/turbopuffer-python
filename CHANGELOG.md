@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.5.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.4.0...v3.5.0) (2026-12-21)
+
+
+### Features
+
+* docs: add an error responses page ([1302fda](https://github.com/turbopuffer/turbopuffer-python/commit/1302fdae60653e9aa9bc90e8c3007a9ca59ee9ad))
+* spec: add order_by as an alias of rank_by ([e90b430](https://github.com/turbopuffer/turbopuffer-python/commit/e90b43020f035a4cbc29dc5cc80798ca14fd5e94))
+* support aggregate expressions and all aggregate functions ([#311](https://github.com/turbopuffer/turbopuffer-python/issues/311)) ([ade18e3](https://github.com/turbopuffer/turbopuffer-python/commit/ade18e34109a500ac54eba240c6ce22b38c0d036))
+* tpuf-engine: report percentage progress in `copy_from_namespace` ([7e2890e](https://github.com/turbopuffer/turbopuffer-python/commit/7e2890e89fde48aa8340b8707874497925548c40))
+
+
+### Bug Fixes
+
+* materialize patch row iterables before JSON encoding ([#313](https://github.com/turbopuffer/turbopuffer-python/issues/313)) ([6fc7aa5](https://github.com/turbopuffer/turbopuffer-python/commit/6fc7aa58a658c5934fb970df1eb359214ee27ebf))
+* serialize iterables anywhere in request bodies ([#314](https://github.com/turbopuffer/turbopuffer-python/issues/314)) ([9344817](https://github.com/turbopuffer/turbopuffer-python/commit/934481746aa492a1191ba29812c09d9bd7d2bf26))
+
 ## [3.4.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.3.0...v3.4.0) (2026-12-15)
 
 
