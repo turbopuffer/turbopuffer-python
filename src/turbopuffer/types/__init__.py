@@ -48,6 +48,7 @@ from .full_text_search_param import FullTextSearchParam as FullTextSearchParam
 from .highlight_offset_units import HighlightOffsetUnits as HighlightOffsetUnits
 from .namespace_query_params import NamespaceQueryParams as NamespaceQueryParams
 from .namespace_write_params import NamespaceWriteParams as NamespaceWriteParams
+from .operation_cancellation import OperationCancellation as OperationCancellation
 from .sparse_distance_metric import SparseDistanceMetric as SparseDistanceMetric
 from .attribute_schema_config import AttributeSchemaConfig as AttributeSchemaConfig
 from .full_text_search_config import FullTextSearchConfig as FullTextSearchConfig

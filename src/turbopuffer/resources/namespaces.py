@@ -44,6 +44,7 @@ from ..types.namespace_metadata import NamespaceMetadata
 from ..types.rerank_model_params import RerankModelParams
 from ..types.sharding_config_param import ShardingConfigParam
 from ..types.attribute_schema_param import AttributeSchemaParam
+from ..types.operation_cancellation import OperationCancellation
 from ..types.include_attributes_param import IncludeAttributesParam
 from ..types.namespace_query_response import NamespaceQueryResponse
 from ..types.namespace_write_response import NamespaceWriteResponse
@@ -125,6 +126,109 @@ class NamespacesResource(SyncAPIResource):
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
             cast_to=NamespaceBranchFromResponse,
+        )
+
+    def cancel_copy_from(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous copy.
+
+        Only `copy_from_namespace`
+        supports cancellation currently. Requires write access to the destination
+        namespace. Poll with the same token to check the outcome. A canceled copy has
+        `result.error.status_code` set to 410. The copy can still succeed if it finishes
+        before cancellation takes effect. Cancellation does not undo committed writes or
+        their charges.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            self._delete(
+                path_template(
+                    "/v1/namespaces/{namespace}/operations/{token}?stainless_overload=cancelCopyFrom",
+                    namespace=namespace,
+                    token=token,
+                ),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
+        )
+
+    def cancel_operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous operation.
+
+        Requires write access to the
+        namespace. Currently, only `copy_from_namespace` supports cancellation. Other
+        operation types return HTTP 400. The operation can finish before cancellation
+        takes effect. Poll with the same token until `status` is `finished`. If the
+        operation was canceled, `result.error.status_code` is 410. Cancellation does not
+        undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#canceling-an-operation.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            self._delete(
+                path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
         )
 
     def copy_from(
@@ -743,7 +847,7 @@ class NamespacesResource(SyncAPIResource):
 
         Returns an
         operation token without waiting for the copy to finish. Use the token to poll
-        for progress and the result. See
+        for progress and the result or to request cancellation. See
         https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
@@ -1111,6 +1215,109 @@ class AsyncNamespacesResource(AsyncAPIResource):
                 extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
             ),
             cast_to=NamespaceBranchFromResponse,
+        )
+
+    async def cancel_copy_from(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous copy.
+
+        Only `copy_from_namespace`
+        supports cancellation currently. Requires write access to the destination
+        namespace. Poll with the same token to check the outcome. A canceled copy has
+        `result.error.status_code` set to 410. The copy can still succeed if it finishes
+        before cancellation takes effect. Cancellation does not undo committed writes or
+        their charges.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            await self._delete(
+                path_template(
+                    "/v1/namespaces/{namespace}/operations/{token}?stainless_overload=cancelCopyFrom",
+                    namespace=namespace,
+                    token=token,
+                ),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
+        )
+
+    async def cancel_operation(
+        self,
+        token: str,
+        *,
+        namespace: str | None = None,
+        # Use the following arguments if you need to pass additional parameters to the API that aren't available via kwargs.
+        # The extra values given here take precedence over values defined on the client or passed to this method.
+        extra_headers: Headers | None = None,
+        extra_query: Query | None = None,
+        extra_body: Body | None = None,
+        timeout: float | httpx2.Timeout | None | NotGiven = not_given,
+    ) -> OperationCancellation:
+        """Request cancellation of an asynchronous operation.
+
+        Requires write access to the
+        namespace. Currently, only `copy_from_namespace` supports cancellation. Other
+        operation types return HTTP 400. The operation can finish before cancellation
+        takes effect. Poll with the same token until `status` is `finished`. If the
+        operation was canceled, `result.error.status_code` is 410. Cancellation does not
+        undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#canceling-an-operation.
+
+        Args:
+          extra_headers: Send extra headers
+
+          extra_query: Add additional query parameters to the request
+
+          extra_body: Add additional JSON properties to the request
+
+          timeout: Override the client-level default timeout for this request, in seconds
+        """
+        if namespace is None:
+            namespace = self._client._get_default_namespace_path_param()
+        if not namespace:
+            raise ValueError(f"Expected a non-empty value for `namespace` but received {namespace!r}")
+        if not token:
+            raise ValueError(f"Expected a non-empty value for `token` but received {token!r}")
+        return cast(
+            OperationCancellation,
+            await self._delete(
+                path_template("/v1/namespaces/{namespace}/operations/{token}", namespace=namespace, token=token),
+                options=make_request_options(
+                    extra_headers=extra_headers, extra_query=extra_query, extra_body=extra_body, timeout=timeout
+                ),
+                cast_to=cast(
+                    Any, OperationCancellation
+                ),  # Union types cannot be passed in as arguments in the type system
+            ),
         )
 
     async def copy_from(
@@ -1729,7 +1936,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
         Returns an
         operation token without waiting for the copy to finish. Use the token to poll
-        for progress and the result. See
+        for progress and the result or to request cancellation. See
         https://turbopuffer.com/docs/api-overview#asynchronous-requests.
 
         Args:
@@ -2043,6 +2250,12 @@ class NamespacesResourceWithRawResponse:
         self.branch_from = to_raw_response_wrapper(
             namespaces.branch_from,
         )
+        self.cancel_copy_from = to_raw_response_wrapper(
+            namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = to_raw_response_wrapper(
+            namespaces.cancel_operation,
+        )
         self.copy_from = to_raw_response_wrapper(
             namespaces.copy_from,
         )
@@ -2093,6 +2306,12 @@ class AsyncNamespacesResourceWithRawResponse:
 
         self.branch_from = async_to_raw_response_wrapper(
             namespaces.branch_from,
+        )
+        self.cancel_copy_from = async_to_raw_response_wrapper(
+            namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = async_to_raw_response_wrapper(
+            namespaces.cancel_operation,
         )
         self.copy_from = async_to_raw_response_wrapper(
             namespaces.copy_from,
@@ -2145,6 +2364,12 @@ class NamespacesResourceWithStreamingResponse:
         self.branch_from = to_streamed_response_wrapper(
             namespaces.branch_from,
         )
+        self.cancel_copy_from = to_streamed_response_wrapper(
+            namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = to_streamed_response_wrapper(
+            namespaces.cancel_operation,
+        )
         self.copy_from = to_streamed_response_wrapper(
             namespaces.copy_from,
         )
@@ -2195,6 +2420,12 @@ class AsyncNamespacesResourceWithStreamingResponse:
 
         self.branch_from = async_to_streamed_response_wrapper(
             namespaces.branch_from,
+        )
+        self.cancel_copy_from = async_to_streamed_response_wrapper(
+            namespaces.cancel_copy_from,
+        )
+        self.cancel_operation = async_to_streamed_response_wrapper(
+            namespaces.cancel_operation,
         )
         self.copy_from = async_to_streamed_response_wrapper(
             namespaces.copy_from,
