@@ -187,6 +187,25 @@ def test_aliases() -> None:
     assert cast(Any, m.my_field) == {"hello": False}
 
 
+def test_aliased_field_is_not_an_extra_field() -> None:
+    class Child(BaseModel):
+        type: str
+
+    class Model(BaseModel):
+        schema_: Dict[str, Child] = Field(alias="schema")
+        other: Optional[str] = None
+
+    raw: Dict[str, Any] = {"schema": {"id": {"type": "uint"}}, "unknown": 1}
+    m = Model.construct(**raw)
+    assert m.schema_["id"].type == "uint"
+    assert m.to_dict() == raw
+    assert m.to_dict(use_api_names=False) == {"schema_": {"id": {"type": "uint"}}, "unknown": 1}
+    assert m.to_json(indent=None).count('"schema"') == 1
+    assert repr(m) == "Model(schema_={'id': Child(type='uint')}, unknown=1)"
+    if not PYDANTIC_V1:
+        assert m.model_extra == {"unknown": 1}
+
+
 def test_repr() -> None:
     model = BasicModel(foo="bar")
     assert str(model) == "BasicModel(foo='bar')"
@@ -205,6 +224,32 @@ def test_repr_nested_model() -> None:
     model = Parent(name="Robert", child=Child(name="Foo", age=5))
     assert str(model) == "Parent(name='Robert', child=Child(name='Foo', age=5))"
     assert repr(model) == "Parent(name='Robert', child=Child(name='Foo', age=5))"
+
+
+def test_repr_omits_unset_none_fields() -> None:
+    class Child(BaseModel):
+        size: Optional[int] = None
+        color: Optional[str] = None
+
+    class Parent(BaseModel):
+        name: Optional[str] = None
+        kind: str = "default"
+        child: Optional[Child] = None
+        children: Optional[Dict[str, Child]] = None
+
+    # fields that weren't set are left out, unless they have a default worth showing
+    assert repr(Parent.construct()) == "Parent(kind='default')"
+
+    # fields explicitly set to `None` are kept, as are extra fields
+    m = Parent.construct(name=None, child={"size": 1}, children={"a": {"color": "red"}}, extra=None)
+    expected = "Parent(name=None, kind='default', child=Child(size=1), children={'a': Child(color='red')}, extra=None)"
+    assert repr(m) == expected
+    assert str(m) == expected
+
+    # a field assigned after construction counts as set
+    child = Child.construct()
+    child.size = None
+    assert repr(child) == "Child(size=None)"
 
 
 def test_optional_list() -> None:

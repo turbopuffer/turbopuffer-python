@@ -13,7 +13,37 @@ from .highlight_config_params import HighlightConfigParams
 from .contains_any_token_filter_params import ContainsAnyTokenFilterParams
 from .contains_all_tokens_filter_params import ContainsAllTokensFilterParams
 
-AggregateBy = Union[Tuple[Literal["Count"]], Tuple[Literal["Sum"], str], Tuple[Literal["Count"], str]]
+DateUnit = Union[
+    Literal["second"],
+    Literal["minute"],
+    Literal["hour"],
+    Literal["day"],
+]
+AggregateExprOperand = Union["AggregateExpr", float]
+NumericType = Union[Literal["int"], Literal["uint"], Literal["float"]]
+AggregateExpr = Union[
+    str,
+    Tuple[Literal["DateTrunc"], DateUnit, "AggregateExpr"],
+    Tuple[Literal["DatePart"], DateUnit, "AggregateExpr"],
+    Tuple[Literal["Add"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Sub"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Mul"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Div"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Least"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Greatest"], AggregateExprOperand, AggregateExprOperand],
+    Tuple[Literal["Cast"], NumericType, "AggregateExpr"],
+]
+AggregateBy = Union[
+    Tuple[Literal["Count"]],
+    Tuple[Literal["Sum"], AggregateExpr],
+    Tuple[Literal["Avg"], AggregateExpr],
+    Tuple[Literal["Min"], AggregateExpr],
+    Tuple[Literal["Max"], AggregateExpr],
+    Tuple[Literal["ApproxPercentile"], AggregateExpr, float],
+    Tuple[Literal["Distinct"], AggregateExpr],
+    Tuple[Literal["CountDistinct"], AggregateExpr],
+    Tuple[Literal["Count"], str],
+]
 ExprRefNew = TypedDict("ExprRefNew", {"$ref_new": str})
 ExprVectorDist = Tuple[str, Literal["VectorDist"], Sequence[float]]
 ExprHighlight = Tuple[Literal["Highlight"], str]
@@ -101,6 +131,6 @@ Expr = Union[
     ExprHighlightWithConfig,
     RankBy,
 ]
-GroupByFunction = Tuple[Literal["ForEachUnique"], str]
+GroupByFunction = Union[Tuple[Literal["ForEachUnique"], str], AggregateExpr]
 GroupBy = Union[str, Mapping[str, GroupByFunction]]
 RerankBy = Union[Tuple[Literal["RRF"]], Tuple[Literal["RRF"], RrfParams], RerankModelParams]
