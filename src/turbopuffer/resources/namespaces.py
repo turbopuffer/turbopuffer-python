@@ -243,6 +243,7 @@ class NamespacesResource(SyncAPIResource):
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_explain_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
+        order_by: RankBy | Omit = omit,
         rank_by: RankBy | Omit = omit,
         top_k: int | Omit = omit,
         vector_encoding: VectorEncoding | Omit = omit,
@@ -286,6 +287,8 @@ class NamespacesResource(SyncAPIResource):
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
+          order_by: Alias of `rank_by`. Only one of the two can be set.
+
           rank_by: How to rank the documents in the namespace.
 
           top_k: Alias for `limit.total`. The number of results to return.
@@ -318,6 +321,7 @@ class NamespacesResource(SyncAPIResource):
                     "include_attributes": include_attributes,
                     "limit": limit,
                     "offset": offset,
+                    "order_by": order_by,
                     "rank_by": rank_by,
                     "top_k": top_k,
                     "vector_encoding": vector_encoding,
@@ -533,6 +537,7 @@ class NamespacesResource(SyncAPIResource):
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
+        order_by: RankBy | Omit = omit,
         rank_by: RankBy | Omit = omit,
         rerank_by: RerankModelParams | Omit = omit,
         top_k: int | Omit = omit,
@@ -579,6 +584,8 @@ class NamespacesResource(SyncAPIResource):
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
+          order_by: Alias of `rank_by`. Only one of the two can be set.
+
           rank_by: How to rank the documents in the namespace.
 
           rerank_by: Rerank retrieved candidates with a model.
@@ -613,6 +620,7 @@ class NamespacesResource(SyncAPIResource):
                     "include_attributes": include_attributes,
                     "limit": limit,
                     "offset": offset,
+                    "order_by": order_by,
                     "rank_by": rank_by,
                     "rerank_by": rerank_by,
                     "top_k": top_k,
@@ -1239,6 +1247,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_explain_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
+        order_by: RankBy | Omit = omit,
         rank_by: RankBy | Omit = omit,
         top_k: int | Omit = omit,
         vector_encoding: VectorEncoding | Omit = omit,
@@ -1282,6 +1291,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
+          order_by: Alias of `rank_by`. Only one of the two can be set.
+
           rank_by: How to rank the documents in the namespace.
 
           top_k: Alias for `limit.total`. The number of results to return.
@@ -1314,6 +1325,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     "include_attributes": include_attributes,
                     "limit": limit,
                     "offset": offset,
+                    "order_by": order_by,
                     "rank_by": rank_by,
                     "top_k": top_k,
                     "vector_encoding": vector_encoding,
@@ -1529,6 +1541,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
         include_attributes: IncludeAttributesParam | Omit = omit,
         limit: namespace_query_params.Limit | Omit = omit,
         offset: int | Omit = omit,
+        order_by: RankBy | Omit = omit,
         rank_by: RankBy | Omit = omit,
         rerank_by: RerankModelParams | Omit = omit,
         top_k: int | Omit = omit,
@@ -1575,6 +1588,8 @@ class AsyncNamespacesResource(AsyncAPIResource):
           offset: Number of documents to skip before returning results. Supported only in v2
               queries with an explicit `rank_by` and `top_k` or `limit`.
 
+          order_by: Alias of `rank_by`. Only one of the two can be set.
+
           rank_by: How to rank the documents in the namespace.
 
           rerank_by: Rerank retrieved candidates with a model.
@@ -1609,6 +1624,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
                     "include_attributes": include_attributes,
                     "limit": limit,
                     "offset": offset,
+                    "order_by": order_by,
                     "rank_by": rank_by,
                     "rerank_by": rerank_by,
                     "top_k": top_k,
