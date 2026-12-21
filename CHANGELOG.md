@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.1](https://github.com/turbopuffer/turbopuffer-python/compare/v3.5.0...v3.5.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* don't repeat aliased fields when printing models, and omit unset ones ([08123fd](https://github.com/turbopuffer/turbopuffer-python/commit/08123fd39899ba3dc232aa8f89a1a25d73a5b1f0))
+
 ## [3.5.0](https://github.com/turbopuffer/turbopuffer-python/compare/v3.4.0...v3.5.0) (2026-12-21)
 
 
