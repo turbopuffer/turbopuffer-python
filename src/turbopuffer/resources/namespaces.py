@@ -149,7 +149,7 @@ class NamespacesResource(SyncAPIResource):
 
         Only `copy_from_namespace`
         supports cancellation currently. Requires write access to the destination
-        namespace. Poll with the same token to check the outcome. A cancelled copy has
+        namespace. Poll with the same token to check the outcome. A canceled copy has
         `result.error.status_code` set to 410. The copy can still succeed if it finishes
         before cancellation takes effect. Cancellation does not undo committed writes or
         their charges.
@@ -204,9 +204,9 @@ class NamespacesResource(SyncAPIResource):
         namespace. Currently, only `copy_from_namespace` supports cancellation. Other
         operation types return HTTP 400. The operation can finish before cancellation
         takes effect. Poll with the same token until `status` is `finished`. If the
-        operation was cancelled, `result.error.status_code` is 410. Cancellation does
-        not undo committed writes or their charges. See
-        https://turbopuffer.com/docs/api-overview#cancelling-an-operation.
+        operation was canceled, `result.error.status_code` is 410. Cancellation does not
+        undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#canceling-an-operation.
 
         Args:
           extra_headers: Send extra headers
@@ -1248,7 +1248,7 @@ class AsyncNamespacesResource(AsyncAPIResource):
 
         Only `copy_from_namespace`
         supports cancellation currently. Requires write access to the destination
-        namespace. Poll with the same token to check the outcome. A cancelled copy has
+        namespace. Poll with the same token to check the outcome. A canceled copy has
         `result.error.status_code` set to 410. The copy can still succeed if it finishes
         before cancellation takes effect. Cancellation does not undo committed writes or
         their charges.
@@ -1303,9 +1303,9 @@ class AsyncNamespacesResource(AsyncAPIResource):
         namespace. Currently, only `copy_from_namespace` supports cancellation. Other
         operation types return HTTP 400. The operation can finish before cancellation
         takes effect. Poll with the same token until `status` is `finished`. If the
-        operation was cancelled, `result.error.status_code` is 410. Cancellation does
-        not undo committed writes or their charges. See
-        https://turbopuffer.com/docs/api-overview#cancelling-an-operation.
+        operation was canceled, `result.error.status_code` is 410. Cancellation does not
+        undo committed writes or their charges. See
+        https://turbopuffer.com/docs/api-overview#canceling-an-operation.
 
         Args:
           extra_headers: Send extra headers

@@ -19,7 +19,7 @@ class Finished(BaseModel):
     """The operation has already finished (HTTP 200)."""
 
     status: Literal["OK"]
-    """The operation may have succeeded, failed, or been cancelled."""
+    """The operation may have succeeded, failed, or been canceled."""
 
 
 OperationCancellation: TypeAlias = Union[Accepted, Finished]
