@@ -200,6 +200,17 @@ class BaseModel(pydantic.BaseModel):
         # mypy complains about an invalid self arg
         return f"{self.__repr_name__()}({self.__repr_str__(', ')})"  # type: ignore[misc]
 
+    @override
+    def __repr_args__(self) -> Iterable[tuple[str | None, Any]]:
+        # Leave out optional fields that weren't set, so that they don't drown out the ones that were.
+        fields = get_model_fields(type(self))
+        fields_set = self.model_fields_set
+        return [
+            (name, value)
+            for name, value in super().__repr_args__()
+            if value is not None or name in fields_set or name not in fields
+        ]
+
     # Override the 'construct' method in a way that supports recursive parsing without validation.
     # Based on https://github.com/samuelcolvin/pydantic/issues/1168#issuecomment-817742836.
     @classmethod
@@ -485,11 +496,12 @@ def _construct_model(cls: Type[ModelT], values: Mapping[str, object], _fields_se
         _fields_set.add(name)
 
     model_fields = plan.model_fields
+    aliases = plan.aliases
     extra_field_type = plan.extra_field_type
 
     _extra = {}
     for key, value in values.items():
-        if key not in model_fields:
+        if key not in model_fields and key not in aliases:
             parsed = construct_type(value=value, type_=extra_field_type) if extra_field_type is not None else value
 
             if PYDANTIC_V1:
@@ -642,6 +654,9 @@ class _ConstructPlan:
             metadata: object = getattr(field, "metadata", None)
             passthrough = not metadata and _is_passthrough_type(field_type)
             self.fields.append((name, key, fallback_key, passthrough, field))
+
+        # keys that set a field with a different name, so aren't extra fields
+        self.aliases = frozenset(key for name, key, _, _, _ in self.fields if key != name)
 
         extra_field_type = _get_extra_fields_type(cls)
         if extra_field_type is not None and _is_passthrough_type(extra_field_type):
