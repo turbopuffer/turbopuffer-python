@@ -75,3 +75,16 @@ def test_dumps_handles_nested_omitted_values_alongside_numpy() -> None:
         },
         "upsert_rows": [{"id": 7, "weight": 0.25}],
     }
+
+
+@pytest.mark.parametrize("use_async", [False, True], ids=["sync", "async"])
+async def test_write_transform_serializes_patch_row_generator(use_async: bool) -> None:
+    rows = [{"id": "0007", "memo": "طلب"}, {"id": "0008", "memo": "Paid"}]
+    body = {"patch_rows": (row for row in rows)}
+
+    if use_async:
+        result: Any = await async_transform(body, NamespaceWriteParams)
+    else:
+        result = transform(body, NamespaceWriteParams)
+
+    assert json.loads(json.dumps(result)) == {"patch_rows": rows}
