@@ -498,6 +498,7 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
         options: FinalRequestOptions,
         *,
         retries_taken: int = 0,
+        serialized_body: Optional[Dict[str, bytes]] = None,
     ) -> httpx2.Request:
         if log.isEnabledFor(logging.DEBUG):
             log.debug(
@@ -583,12 +584,21 @@ class BaseClient(Generic[_HttpxClientT, _DefaultStreamT]):
                 # since httpx2's content param overrides other body arguments
                 # We use our own json library for serialization, which might be faster
                 # than httpx2's, and at worst will be the same (stdlib json).
-                serialize_begin = time.perf_counter_ns()
-                kwargs["content"] = json.dumps(json_data) if is_given(json_data) and json_data is not None else None
-                kwargs.setdefault("extensions", {})[SERIALIZE_TIMING_EXTENSION] = (
-                    serialize_begin,
-                    time.perf_counter_ns(),
-                )
+                #
+                # turbopuffer: Retries pass `serialized_body` to resend the bytes of
+                # the first attempt. Serializing consumes iterables like generators,
+                # so serializing the body again would send them as empty arrays.
+                if serialized_body is not None and "content" in serialized_body:
+                    kwargs["content"] = serialized_body["content"]
+                else:
+                    serialize_begin = time.perf_counter_ns()
+                    kwargs["content"] = json.dumps(json_data) if is_given(json_data) and json_data is not None else None
+                    kwargs.setdefault("extensions", {})[SERIALIZE_TIMING_EXTENSION] = (
+                        serialize_begin,
+                        time.perf_counter_ns(),
+                    )
+                    if serialized_body is not None and kwargs["content"] is not None:
+                        serialized_body["content"] = kwargs["content"]
             kwargs["files"] = files
         else:
             headers.pop("Content-Type", None)
@@ -1026,6 +1036,8 @@ class SyncAPIClient(BaseClient[httpx2.Client, Stream[Any]]):
         response: httpx2.Response | None = None
         max_retries = input_options.get_max_retries(self.max_retries)
         observation = RequestObservation(self._observer, input_options)
+        # turbopuffer: Shared by every attempt, see `_build_request`.
+        serialized_body: Dict[str, bytes] = {}
 
         retries_taken = 0
         for retries_taken in range(max_retries + 1):
@@ -1034,7 +1046,7 @@ class SyncAPIClient(BaseClient[httpx2.Client, Stream[Any]]):
             options = self._prepare_options(options)
 
             remaining_retries = max_retries - retries_taken
-            request = self._build_request(options, retries_taken=retries_taken)
+            request = self._build_request(options, retries_taken=retries_taken, serialized_body=serialized_body)
             self._prepare_request(request)
             observation.before_send(request)
 
@@ -1634,6 +1646,8 @@ class AsyncAPIClient(BaseClient[httpx2.AsyncClient, AsyncStream[Any]]):
         response: httpx2.Response | None = None
         max_retries = input_options.get_max_retries(self.max_retries)
         observation = RequestObservation(self._observer, input_options)
+        # turbopuffer: Shared by every attempt, see `_build_request`.
+        serialized_body: Dict[str, bytes] = {}
 
         retries_taken = 0
         for retries_taken in range(max_retries + 1):
@@ -1642,7 +1656,7 @@ class AsyncAPIClient(BaseClient[httpx2.AsyncClient, AsyncStream[Any]]):
             options = await self._prepare_options(options)
 
             remaining_retries = max_retries - retries_taken
-            request = self._build_request(options, retries_taken=retries_taken)
+            request = self._build_request(options, retries_taken=retries_taken, serialized_body=serialized_body)
             await self._prepare_request(request)
             observation.before_send(request, is_async=True)
 

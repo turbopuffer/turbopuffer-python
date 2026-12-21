@@ -159,10 +159,6 @@ def _encode_write_vectors(data: object) -> object:
         result["upsert_rows"] = [
             encode_attrs(cast(dict[str, object], row)) if isinstance(row, dict) else row for row in cast(Any, rows)
         ]
-    # patch_rows also accepts iterables, but JSON encoders need a concrete array.
-    patches = result.get("patch_rows")
-    if is_iterable(patches) and not isinstance(patches, (list, tuple, str, bytes, dict)):
-        result["patch_rows"] = list(patches)
     columns = result.get("upsert_columns")
     if isinstance(columns, dict):
         result["upsert_columns"] = encode_attrs(cast(dict[str, object], columns))
