@@ -7,6 +7,7 @@ from pydantic import Field as FieldInfo
 
 from .id import ID
 from .vector import Vector
+from .._compat import PYDANTIC_V1, get_model_fields
 from .._models import BaseModel
 
 __all__ = ["Row"]
@@ -53,6 +54,16 @@ class Row(BaseModel):
         """Construct a `Row` from a dictionary of values."""
         return Row.construct(**values)
 
+    def _attributes(self) -> Dict[str, object]:
+        """The document's attributes, by name.
+
+        Attribute names can clash with those of model methods, e.g. `copy` or `json`, so
+        item access can't go through `getattr`.
+        """
+        if PYDANTIC_V1:
+            return self.__dict__
+        return self.__pydantic_extra__ or {}
+
     @overload
     def __getitem__(self, key: Literal["id"]) -> ID: ...
 
@@ -66,7 +77,12 @@ class Row(BaseModel):
     def __getitem__(self, key: str) -> object: ...
 
     def __getitem__(self, key: str) -> object:
-        return getattr(self, key)
+        attributes = self._attributes()
+        if key in attributes:
+            return attributes[key]
+        if key in get_model_fields(type(self)):
+            return getattr(self, key)
+        raise AttributeError(f"{type(self).__name__!r} object has no attribute {key!r}")
 
     @overload
     def __setitem__(self, key: Literal["id"], value: ID) -> None: ...
@@ -81,10 +97,14 @@ class Row(BaseModel):
     def __setitem__(self, key: str, value: object) -> None: ...
 
     def __setitem__(self, key: str, value: object) -> None:
-        setattr(self, key, value)
+        if not PYDANTIC_V1 and hasattr(type(self), key) and key not in get_model_fields(type(self)):
+            # `setattr` would shadow the method and leave the attribute unchanged
+            self.__pydantic_extra__[key] = value
+        else:
+            setattr(self, key, value)
 
     def __contains__(self, key: str) -> bool:
-        return hasattr(self, key)
+        return key in self._attributes() or key in get_model_fields(type(self))
 
     def __len__(self) -> int:
         extra_len = 0
