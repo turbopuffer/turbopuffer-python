@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.5.2](https://github.com/turbopuffer/turbopuffer-python/compare/v3.5.1...v3.5.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* return row attributes that share a name with a model method ([#316](https://github.com/turbopuffer/turbopuffer-python/issues/316)) ([e8afb10](https://github.com/turbopuffer/turbopuffer-python/commit/e8afb10b83f123f27d9fa07c2722d79556d9a2d0))
+
 ## [3.5.1](https://github.com/turbopuffer/turbopuffer-python/compare/v3.5.0...v3.5.1) (2026-12-21)
 
 
