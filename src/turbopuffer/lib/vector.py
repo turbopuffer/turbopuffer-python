@@ -74,7 +74,7 @@ def b64decode_vector(encoded: str) -> List[float]:
     Returns:
         List[float]: The decoded list of floats.
     """
-    packed = pybase64.b64decode(encoded, validate=True)
+    packed = _b64decode_bytes(encoded, 4)
     return list(_get_struct(len(packed) // 4).unpack(packed))
 
 
