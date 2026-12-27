@@ -218,6 +218,9 @@ def test_decode_vector_errors():
     with pytest.raises(ValueError):
         # 3 bytes isn't a whole number of f32s.
         decode_vector(base64.b64encode(b"abc").decode())
+    with pytest.raises(ValueError):
+        # Same check in the older helper, which used to leak struct.error.
+        b64decode_vector(base64.b64encode(b"abc").decode())
 
 
 def test_decode_vector_numpy():
