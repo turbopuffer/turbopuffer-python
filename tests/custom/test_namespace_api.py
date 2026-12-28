@@ -59,6 +59,39 @@ class TestNestedBody:
         assert json.loads(route.calls.last.request.content) == {"copy_from_namespace": "src"}
 
 
+class TestDefaultNamespace:
+    @pytest.mark.respx(base_url=base_url, assert_all_called=False)
+    def test_empty_namespace_does_not_fall_back(self, respx_mock: MockRouter) -> None:
+        route = respx_mock.delete("/v2/namespaces/prod").mock(return_value=httpx2.Response(200, json={"status": "OK"}))
+        with Turbopuffer(base_url=base_url, api_key=api_key, default_namespace="prod") as client:
+            with pytest.raises(ValueError, match="non-empty value for `namespace`"):
+                client.namespace("").delete_all()
+        assert not route.called
+
+    @pytest.mark.respx(base_url=base_url, assert_all_called=False)
+    async def test_async_empty_namespace_does_not_fall_back(self, respx_mock: MockRouter) -> None:
+        route = respx_mock.delete("/v2/namespaces/prod").mock(return_value=httpx2.Response(200, json={"status": "OK"}))
+        # An httpx2 client so respx can intercept the request, rather than the default aiohttp transport.
+        async with AsyncTurbopuffer(
+            base_url=base_url, api_key=api_key, default_namespace="prod", http_client=httpx2.AsyncClient()
+        ) as client:
+            with pytest.raises(ValueError, match="non-empty value for `namespace`"):
+                await client.namespace("").delete_all()
+        assert not route.called
+
+    def test_copy_inherits_unset_default_namespace(self) -> None:
+        with Turbopuffer(base_url=base_url, api_key=api_key, default_namespace="prod") as client:
+            assert client.copy().default_namespace == "prod"
+            assert client.with_options(max_retries=1).default_namespace == "prod"
+            assert client.copy(default_namespace="other").default_namespace == "other"
+
+    async def test_async_copy_inherits_unset_default_namespace(self) -> None:
+        async with AsyncTurbopuffer(base_url=base_url, api_key=api_key, default_namespace="prod") as client:
+            assert client.copy().default_namespace == "prod"
+            assert client.with_options(max_retries=1).default_namespace == "prod"
+            assert client.copy(default_namespace="other").default_namespace == "other"
+
+
 class TestNamespaceTypes:
     @skip_mock_server
     def test_query(self, client: Turbopuffer) -> None:
