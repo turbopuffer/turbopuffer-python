@@ -54,6 +54,18 @@ def test_dumps_keeps_consumed_generators_when_stripping_omitted() -> None:
     assert json.loads(json.dumps(body)) == {"a": [1, [2, 3]], "b": {"d": [4]}}
 
 
+@pytest.mark.parametrize("omit_position", [None, 0, 2])
+def test_dumps_reuses_generator_across_rows(omit_position: Optional[int]) -> None:
+    tags = _gen(["a", "b"])
+    rows: List[Dict[str, Any]] = [{"id": 1, "tags": tags}, {"id": 2, "tags": tags}]
+    expected: List[Dict[str, Any]] = [{"id": 1, "tags": ["a", "b"]}, {"id": 2, "tags": ["a", "b"]}]
+    if omit_position is not None:
+        rows.insert(omit_position, {"id": 3, "tags": omit})
+        expected.insert(omit_position, {"id": 3})
+
+    assert json.loads(json.dumps({"patch_rows": rows})) == {"patch_rows": expected}
+
+
 def test_dumps_raises_for_iterable_that_fails_partway() -> None:
     # Retrying after the nested `Omit` would otherwise send what's left of it.
     def failing() -> Iterator[int]:
