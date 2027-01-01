@@ -6,7 +6,7 @@ from .._types import Omit, NotGiven
 from .._utils import is_mapping
 from .._compat import model_dump
 
-# Iterables `_default` has converted to lists during one `dumps` call, keyed by
+# Iterables converted to lists during one `dumps` call, keyed by
 # `id()`. Holding the iterable keeps its id from being reused. The list is
 # `None` while the iterable is being consumed, and stays `None` if consuming it
 # raised.
@@ -31,6 +31,18 @@ def _is_plain_iterable(obj: object) -> bool:
     return isinstance(obj, Iterable)
 
 
+def _iterable_items(obj: object, converted: _Converted) -> List[object]:
+    # A generator can appear in multiple fields or be visited again when
+    # stripping omitted values. Consume it only once per request body.
+    entry = converted.get(id(obj))
+    if entry is not None and entry[0] is obj and entry[1] is not None:
+        return entry[1]
+    converted[id(obj)] = (obj, None)
+    items = list(cast(Iterable[object], obj))
+    converted[id(obj)] = (obj, items)
+    return items
+
+
 def _default(obj: Any, converted: _Converted) -> Any:
     """Serializes values the JSON library doesn't handle natively.
 
@@ -47,12 +59,7 @@ def _default(obj: Any, converted: _Converted) -> Any:
         # unsupported dtype like strings) and, without meteorjson, all of them.
         return obj.tolist()
     if _is_plain_iterable(obj):
-        # Record the list, because a generator can only be consumed once and
-        # `dumps` may serialize the body a second time.
-        converted[id(obj)] = (obj, None)
-        items = list(cast(Iterable[object], obj))
-        converted[id(obj)] = (obj, items)
-        return items
+        return _iterable_items(obj, converted)
     raise TypeError(f"Type is not JSON serializable: {type(obj).__name__}")
 
 
@@ -74,11 +81,7 @@ def _strip_omitted(obj: object, converted: _Converted) -> object:
     if isinstance(obj, (list, tuple)):
         return [_strip_omitted(v, converted) for v in cast(List[object], obj)]
     if _is_plain_iterable(obj):
-        entry = converted.get(id(obj))
-        items = entry[1] if entry is not None and entry[0] is obj else None
-        if items is None:
-            items = list(cast(Iterable[object], obj))
-        return [_strip_omitted(v, converted) for v in items]
+        return [_strip_omitted(v, converted) for v in _iterable_items(obj, converted)]
     return obj
 
 
