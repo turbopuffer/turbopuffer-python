@@ -244,7 +244,7 @@ class Turbopuffer(SyncAPIClient):
         return self.__class__(
             api_key=api_key or self.api_key,
             region=region or self.region,
-            default_namespace=default_namespace or self.default_namespace,
+            default_namespace=default_namespace if default_namespace is not None else self.default_namespace,
             base_url=base_url or self.original_base_url,
             timeout=self.timeout if isinstance(timeout, NotGiven) else timeout,
             http_client=http_client,
@@ -561,7 +561,7 @@ class AsyncTurbopuffer(AsyncAPIClient):
         return self.__class__(
             api_key=api_key or self.api_key,
             region=region or self.region,
-            default_namespace=default_namespace or self.default_namespace,
+            default_namespace=default_namespace if default_namespace is not None else self.default_namespace,
             base_url=base_url or self.original_base_url,
             timeout=self.timeout if isinstance(timeout, NotGiven) else timeout,
             http_client=http_client,
