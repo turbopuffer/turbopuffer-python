@@ -35,10 +35,13 @@ class RowsResponse(BaseModel):
 
         Holds the same documents as `rows`, but as decoded from the response body
         instead of as `Row` models, which makes it much cheaper for large result sets.
-        Treat the dictionaries as read-only: they're shared with the response, and
-        `rows` is built from them on first access.
+        Treat the dictionaries as read-only: when lazy rows are available, they're
+        shared with the response and `rows` is built from them on first access.
+        With Pydantic v1 or strict response validation, derive dictionaries from
+        the eagerly constructed `Row` models instead.
         """
-        private = self.__pydantic_private__
+        # V1 constructs rows eagerly and has no Pydantic private-state slot.
+        private = None if PYDANTIC_V1 else self.__pydantic_private__
         if private is not None:
             raw = private.get(_RAW_ROWS)
             if raw is not None:
@@ -72,7 +75,8 @@ class RowsResponse(BaseModel):
         object.__setattr__(m, "__pydantic_private__", {_RAW_ROWS: raw})
         return m
 
-    if not TYPE_CHECKING:
+    if not TYPE_CHECKING and not PYDANTIC_V1:
+        # Only v2 uses lazy rows; v1 has no BaseModel.__getattr__ to delegate to.
         # type checkers would otherwise allow access to any attribute
 
         def __getattribute__(self, name: str) -> Any:
