@@ -12,6 +12,7 @@ import pytest
 from turbopuffer import Turbopuffer, AsyncTurbopuffer
 from tests.respx2 import MockRouter
 from turbopuffer.types import Row, NamespaceQueryResponse
+from turbopuffer._compat import PYDANTIC_V1, model_copy
 from turbopuffer._models import construct_type
 from turbopuffer.types.row import RowDict
 
@@ -52,7 +53,7 @@ class TestRawRows:
         assert_type(resp.raw_rows, Optional[List[RowDict]])
         assert resp.raw_rows == _ROWS
         assert all(type(row) is dict for row in resp.raw_rows or [])
-        assert not _rows_built(resp)
+        assert _rows_built(resp) is PYDANTIC_V1
 
         assert resp.rows is not None
         assert _rows_built(resp)
@@ -79,7 +80,7 @@ class TestRawRows:
             resp = client.namespace("ns").multi_query(queries=[{"rank_by": ("id", "asc")}])
 
         assert resp.results[0].raw_rows == _ROWS
-        assert not _rows_built(resp.results[0])
+        assert _rows_built(resp.results[0]) is PYDANTIC_V1
         assert resp.results[0].rows is not None
         assert resp.results[0].rows[0].id == 1
         assert resp.results[1].raw_rows is None
@@ -95,6 +96,29 @@ class TestRawRows:
         assert resp.raw_rows == _ROWS
         assert resp.rows is not None
         assert resp.rows[1].id == "doc-2"
+
+    @pytest.mark.respx(base_url=base_url)
+    async def test_async_multi_query(self, respx_mock: MockRouter) -> None:
+        payload = {
+            "results": [{"rows": _ROWS}, {"rows": []}, {"aggregations": {"count": 2}}],
+            "billing": _BILLING,
+            "performance": _PERFORMANCE,
+        }
+        respx_mock.post("/v2/namespaces/ns/query").mock(return_value=httpx2.Response(200, json=payload))
+        async with AsyncTurbopuffer(base_url=base_url, api_key=api_key, http_client=httpx2.AsyncClient()) as client:
+            resp = await client.namespace("ns").multi_query(
+                queries=[
+                    {"rank_by": ("id", "asc")},
+                    {"rank_by": ("id", "asc")},
+                    {"aggregate_by": {"count": ("Count",)}},
+                ]
+            )
+
+        assert [result.raw_rows for result in resp.results] == [_ROWS, [], None]
+        assert _rows_built(resp.results[0]) is PYDANTIC_V1
+        assert resp.results[0].rows is not None
+        assert resp.results[0].rows[0].id == 1
+        assert resp.results[2].aggregations == {"count": 2}
 
     def test_without_rows(self) -> None:
         resp = _construct({"aggregations": {"count": 10}, "billing": _BILLING, "performance": _PERFORMANCE})
@@ -126,9 +150,10 @@ class TestRawRows:
 
         assert resp.rows is not None
         assert isinstance(resp.rows[0], Row)
-        # derived from the validated models
+        # Derived from the validated models: v1 coerces the numeric ID to a
+        # string for the ID union, unlike v2. raw_rows mirrors the model.
         assert resp.raw_rows == [
-            {"id": 1, "vector": [0.1, 0.2], "$dist": 0.05, "title": "alpha"},
+            {"id": "1" if PYDANTIC_V1 else 1, "vector": [0.1, 0.2], "$dist": 0.05, "title": "alpha"},
             {"id": "doc-2", "$dist": 0.12, "count": 42},
         ]
 
@@ -148,7 +173,7 @@ class TestLazyRows:
         ]
         for serialize in serializers:
             resp = _construct(_QUERY)
-            assert not _rows_built(resp)
+            assert _rows_built(resp) is PYDANTIC_V1
             assert serialize(resp) == serialize(expected)
 
         assert _construct(_QUERY).to_dict()["rows"] == _ROWS
@@ -164,7 +189,7 @@ class TestLazyRows:
         clones: List[Callable[[NamespaceQueryResponse], NamespaceQueryResponse]] = [
             copy.copy,
             copy.deepcopy,
-            lambda r: r.model_copy(),
+            model_copy,
             lambda r: pickle.loads(pickle.dumps(r)),
         ]
         for clone in clones:
@@ -183,6 +208,6 @@ class TestLazyRows:
         resp = _construct(_QUERY)
         assert resp.billing.billable_logical_bytes_queried == 256
         assert resp.performance.cache_temperature == "hot"
-        assert not _rows_built(resp)
+        assert _rows_built(resp) is PYDANTIC_V1
         with pytest.raises(AttributeError):
             resp.missing  # type: ignore[attr-defined]  # noqa: B018
